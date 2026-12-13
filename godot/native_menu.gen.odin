@@ -829,6 +829,27 @@ native_menu_is_item_checked :: proc "contextless" (
     return
 }
 
+native_menu_is_item_indeterminate :: proc "contextless" (
+    self: Native_Menu,
+    rid_: Rid,
+    idx_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_item_indeterminate", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3120086654)
+    }
+    self := self
+    rid_ := rid_
+    idx_ := idx_
+    args := []__bindgen_gde.TypePtr {
+        &rid_,
+        &idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 native_menu_is_item_checkable :: proc "contextless" (
     self: Native_Menu,
     rid_: Rid,
@@ -1171,6 +1192,29 @@ native_menu_set_item_checked :: proc "contextless" (
         &rid_,
         &idx_,
         &checked_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+native_menu_set_item_indeterminate :: proc "contextless" (
+    self: Native_Menu,
+    rid_: Rid,
+    idx_: Int,
+    indeterminate_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_item_indeterminate", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2658558584)
+    }
+    self := self
+    rid_ := rid_
+    idx_ := idx_
+    indeterminate_ := indeterminate_
+    args := []__bindgen_gde.TypePtr {
+        &rid_,
+        &idx_,
+        &indeterminate_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

@@ -36,7 +36,7 @@ version/dependency checks equivalent to the Gate C toolchain preflight, not a
 handwritten PASS. A translated report cannot qualify native hardware. No
 performance or cross-target deterministic equality claim is made by either mode.
 
-The macOS helper uses the verified official4.7.1 universal launcher; SDK Core,
+The macOS helper uses the verified official4.8 universal launcher; SDK Core,
 scripts/modules and Native stay ARM64, with native ARM64 selected execution.
 Linux preserves the official x86_64 launcher and exact verified shared `.so`.
 The CLI takes an explicit verified Native Release input; it does not rebuild or
@@ -66,7 +66,7 @@ requires explicitly provisioned self-hosted labels:
 
 Repository variables `BOX3D_MACOS_ODIN`, `BOX3D_MACOS_GODOT`,
 `BOX3D_LINUX_ODIN`, `BOX3D_LINUX_GODOT` are absolute executable paths. Matching
-official Godot4.7.1/a13da4feb export templates, Python3.9+, Clang/CMake and target
+official Godot4.8/6b1d9928d export templates, Python3.9+, Clang/CMake and target
 inspection/signing tools must already be installed. Linux additionally requires
 `BOX3D_LINUX_TOOLCHAIN_REPORT`, the actual native preflight bound as described
 above; the old translated Gate C preflight is deliberately rejected for that job.

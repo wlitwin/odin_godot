@@ -72,71 +72,6 @@ new_skeleton_modifier3d :: proc "contextless" () -> Skeleton_Modifier3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-skeleton_modifier3d__process_modification_with_delta :: proc "contextless" (
-    self: Skeleton_Modifier3d,
-    delta_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_process_modification_with_delta", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
-    }
-    self := self
-    delta_ := delta_
-    args := []__bindgen_gde.TypePtr {
-        &delta_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-skeleton_modifier3d__process_modification :: proc "contextless" (
-    self: Skeleton_Modifier3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_process_modification", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-skeleton_modifier3d__skeleton_changed :: proc "contextless" (
-    self: Skeleton_Modifier3d,
-    old_skeleton_: Skeleton3d,
-    new_skeleton_: Skeleton3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_skeleton_changed", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2926744397)
-    }
-    self := self
-    old_skeleton_ := old_skeleton_
-    new_skeleton_ := new_skeleton_
-    args := []__bindgen_gde.TypePtr {
-        &old_skeleton_,
-        &new_skeleton_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-skeleton_modifier3d__validate_bone_names :: proc "contextless" (
-    self: Skeleton_Modifier3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_validate_bone_names", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 skeleton_modifier3d_get_skeleton :: proc "contextless" (
     self: Skeleton_Modifier3d,
 ) -> (ret: Skeleton3d) {
@@ -214,6 +149,71 @@ skeleton_modifier3d_get_influence :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+skeleton_modifier3d__process_modification_with_delta :: proc "contextless" (
+    self: Skeleton_Modifier3d,
+    delta_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_process_modification_with_delta", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
+    }
+    self := self
+    delta_ := delta_
+    args := []__bindgen_gde.TypePtr {
+        &delta_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton_modifier3d__process_modification :: proc "contextless" (
+    self: Skeleton_Modifier3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_process_modification", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton_modifier3d__skeleton_changed :: proc "contextless" (
+    self: Skeleton_Modifier3d,
+    old_skeleton_: Skeleton3d,
+    new_skeleton_: Skeleton3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_skeleton_changed", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2926744397)
+    }
+    self := self
+    old_skeleton_ := old_skeleton_
+    new_skeleton_ := new_skeleton_
+    args := []__bindgen_gde.TypePtr {
+        &old_skeleton_,
+        &new_skeleton_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton_modifier3d__validate_bone_names :: proc "contextless" (
+    self: Skeleton_Modifier3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_validate_bone_names", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

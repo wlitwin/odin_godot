@@ -351,6 +351,41 @@ foldable_container_add_title_bar_control :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+foldable_container_get_title_bar_control :: proc "contextless" (
+    self: Foldable_Container,
+    index_: Int,
+) -> (ret: Control) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_title_bar_control", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1065994134)
+    }
+    self := self
+    index_ := index_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+foldable_container_get_title_bar_control_count :: proc "contextless" (
+    self: Foldable_Container,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_title_bar_control_count", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 foldable_container_remove_title_bar_control :: proc "contextless" (
     self: Foldable_Container,
     control_: Control,

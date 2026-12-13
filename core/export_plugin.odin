@@ -774,7 +774,7 @@ ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
         if !emcc_ok {
             export_error(
                 "odin export: Emscripten `emcc` not found — required for web export. Install " +
-                "the Emscripten SDK (emsdk; activate 4.0.20 to match Godot 4.6's web " +
+                "the Emscripten SDK (emsdk; activate 6.0.12 to match Godot 4.8's web " +
                 "templates), then set the `odin_godot/emcc_bin` project setting to its `emcc` " +
                 "(absolute path) or put it on the editor's PATH. See docs/exporting.md.",
             )

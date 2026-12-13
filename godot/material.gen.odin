@@ -40,68 +40,6 @@ new_material :: proc "contextless" () -> Material {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-material__get_shader_rid :: proc "contextless" (
-    self: Material,
-) -> (ret: Rid) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_shader_rid", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2944877500)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-material__get_shader_mode :: proc "contextless" (
-    self: Material,
-) -> (ret: Shader_Mode) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_shader_mode", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3392948163)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = Shader_Mode(__return_storage)
-    return
-}
-
-material__can_do_next_pass :: proc "contextless" (
-    self: Material,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_can_do_next_pass", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-material__can_use_render_priority :: proc "contextless" (
-    self: Material,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_can_use_render_priority", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 material_set_next_pass :: proc "contextless" (
     self: Material,
     next_pass_: Material,
@@ -189,6 +127,68 @@ material_create_placeholder :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("create_placeholder", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 121922552)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+material__get_shader_rid :: proc "contextless" (
+    self: Material,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_shader_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2944877500)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+material__get_shader_mode :: proc "contextless" (
+    self: Material,
+) -> (ret: Shader_Mode) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_shader_mode", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3392948163)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Shader_Mode(__return_storage)
+    return
+}
+
+material__can_do_next_pass :: proc "contextless" (
+    self: Material,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_can_do_next_pass", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+material__can_use_render_priority :: proc "contextless" (
+    self: Material,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_can_use_render_priority", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
     }
     self := self
     args := []__bindgen_gde.TypePtr {

@@ -43,64 +43,6 @@ new_tile_map_layer :: proc "contextless" () -> Tile_Map_Layer {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-tile_map_layer__use_tile_data_runtime_update :: proc "contextless" (
-    self: Tile_Map_Layer,
-    coords_: Vector2i,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_use_tile_data_runtime_update", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3715736492)
-    }
-    self := self
-    coords_ := coords_
-    args := []__bindgen_gde.TypePtr {
-        &coords_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-tile_map_layer__tile_data_runtime_update :: proc "contextless" (
-    self: Tile_Map_Layer,
-    coords_: Vector2i,
-    tile_data_: Tile_Data,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_tile_data_runtime_update", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1627322126)
-    }
-    self := self
-    coords_ := coords_
-    tile_data_ := tile_data_
-    args := []__bindgen_gde.TypePtr {
-        &coords_,
-        &tile_data_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-tile_map_layer__update_cells :: proc "contextless" (
-    self: Tile_Map_Layer,
-    coords_: Typed_Array(Vector2i),
-    forced_cleanup_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_update_cells", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3156113851)
-    }
-    self := self
-    coords_ := coords_
-    forced_cleanup_ := forced_cleanup_
-    args := []__bindgen_gde.TypePtr {
-        &coords_,
-        &forced_cleanup_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 tile_map_layer_set_cell :: proc "contextless" (
     self: Tile_Map_Layer,
     coords_: Vector2i,
@@ -1065,6 +1007,64 @@ tile_map_layer_get_navigation_visibility_mode :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = Tile_Map_Layer_Debug_Visibility_Mode(__return_storage)
     return
+}
+
+tile_map_layer__use_tile_data_runtime_update :: proc "contextless" (
+    self: Tile_Map_Layer,
+    coords_: Vector2i,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_use_tile_data_runtime_update", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3715736492)
+    }
+    self := self
+    coords_ := coords_
+    args := []__bindgen_gde.TypePtr {
+        &coords_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+tile_map_layer__tile_data_runtime_update :: proc "contextless" (
+    self: Tile_Map_Layer,
+    coords_: Vector2i,
+    tile_data_: Tile_Data,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_tile_data_runtime_update", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1627322126)
+    }
+    self := self
+    coords_ := coords_
+    tile_data_ := tile_data_
+    args := []__bindgen_gde.TypePtr {
+        &coords_,
+        &tile_data_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+tile_map_layer__update_cells :: proc "contextless" (
+    self: Tile_Map_Layer,
+    coords_: Typed_Array(Vector2i),
+    forced_cleanup_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_update_cells", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3156113851)
+    }
+    self := self
+    coords_ := coords_
+    forced_cleanup_ := forced_cleanup_
+    args := []__bindgen_gde.TypePtr {
+        &coords_,
+        &forced_cleanup_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

@@ -38,21 +38,6 @@ new_video_stream :: proc "contextless" () -> Video_Stream {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-video_stream__instantiate_playback :: proc "contextless" (
-    self: Video_Stream,
-) -> (ret: Video_Stream_Playback) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_instantiate_playback", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 294648086)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 video_stream_set_file :: proc "contextless" (
     self: Video_Stream,
     file_: String,
@@ -77,6 +62,21 @@ video_stream_get_file :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_file", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2841200299)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+video_stream__instantiate_playback :: proc "contextless" (
+    self: Video_Stream,
+) -> (ret: Video_Stream_Playback) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_instantiate_playback", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 294648086)
     }
     self := self
     args := []__bindgen_gde.TypePtr {

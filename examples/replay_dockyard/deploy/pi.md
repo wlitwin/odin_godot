@@ -30,7 +30,7 @@ Use the deployment helper to snapshot current intended working sources into a
 new persistent directory outside the repository. It records every selected
 source hash and refuses overwriting a snapshot.
 The snapshot retains the existing compiler/nixpkgs lock and uses the exact
-Godot4.7.1 Linux ARM64 archive. A service build does not rebuild the client game.
+Godot4.8 Linux ARM64 archive. A service build does not rebuild the client game.
 
 ```sh
 python3 examples/replay_dockyard/deploy/stage_room_source.py \

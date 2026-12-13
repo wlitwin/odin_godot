@@ -38,13 +38,13 @@ new_open_xr_structure_base :: proc "contextless" () -> Open_Xr_Structure_Base {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-open_xr_structure_base__get_header :: proc "contextless" (
+open_xr_structure_base_get_header :: proc "contextless" (
     self: Open_Xr_Structure_Base,
     next_: Int,
 ) -> (ret: u64) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_header", true)
+        _gde_name := new_string_name_cstring("get_header", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3744713108)
     }
     self := self
@@ -98,6 +98,24 @@ open_xr_structure_base_get_next :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_structure_base__get_header :: proc "contextless" (
+    self: Open_Xr_Structure_Base,
+    next_: Int,
+) -> (ret: u64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_header", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3744713108)
+    }
+    self := self
+    next_ := next_
+    args := []__bindgen_gde.TypePtr {
+        &next_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

@@ -38,6 +38,42 @@ new_physics_server3d_extension :: proc "contextless" () -> Physics_Server3d_Exte
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+physics_server3d_extension_body_test_motion_is_excluding_body :: proc "contextless" (
+    self: Physics_Server3d_Extension,
+    body_: Rid,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("body_test_motion_is_excluding_body", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155700596)
+    }
+    self := self
+    body_ := body_
+    args := []__bindgen_gde.TypePtr {
+        &body_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+physics_server3d_extension_body_test_motion_is_excluding_object :: proc "contextless" (
+    self: Physics_Server3d_Extension,
+    object_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("body_test_motion_is_excluding_object", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
+    }
+    self := self
+    object_ := object_
+    args := []__bindgen_gde.TypePtr {
+        &object_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 physics_server3d_extension__world_boundary_shape_create :: proc "contextless" (
     self: Physics_Server3d_Extension,
 ) -> (ret: Rid) {
@@ -3671,6 +3707,44 @@ physics_server3d_extension__generic_6dof_joint_get_flag :: proc "contextless" (
     return
 }
 
+physics_server3d_extension__generic_6dof_joint_set_angular_target_rotation :: proc "contextless" (
+    self: Physics_Server3d_Extension,
+    joint_: Rid,
+    target_rotation_: Quaternion,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_generic_6dof_joint_set_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 514574805)
+    }
+    self := self
+    joint_ := joint_
+    target_rotation_ := target_rotation_
+    args := []__bindgen_gde.TypePtr {
+        &joint_,
+        &target_rotation_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+physics_server3d_extension__generic_6dof_joint_get_angular_target_rotation :: proc "contextless" (
+    self: Physics_Server3d_Extension,
+    joint_: Rid,
+) -> (ret: Quaternion) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_generic_6dof_joint_get_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3909263396)
+    }
+    self := self
+    joint_ := joint_
+    args := []__bindgen_gde.TypePtr {
+        &joint_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 physics_server3d_extension__joint_get_type :: proc "contextless" (
     self: Physics_Server3d_Extension,
     joint_: Rid,
@@ -3922,42 +3996,6 @@ physics_server3d_extension__get_process_info :: proc "contextless" (
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = i32(__return_storage)
-    return
-}
-
-physics_server3d_extension_body_test_motion_is_excluding_body :: proc "contextless" (
-    self: Physics_Server3d_Extension,
-    body_: Rid,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("body_test_motion_is_excluding_body", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155700596)
-    }
-    self := self
-    body_ := body_
-    args := []__bindgen_gde.TypePtr {
-        &body_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-physics_server3d_extension_body_test_motion_is_excluding_object :: proc "contextless" (
-    self: Physics_Server3d_Extension,
-    object_: Int,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("body_test_motion_is_excluding_object", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
-    }
-    self := self
-    object_ := object_
-    args := []__bindgen_gde.TypePtr {
-        &object_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
 }
 

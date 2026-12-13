@@ -611,33 +611,77 @@ skeleton3d_get_bone_pose_scale :: proc "contextless" (
     return
 }
 
-skeleton3d_reset_bone_pose :: proc "contextless" (
+skeleton3d_set_bone_skin_scale :: proc "contextless" (
     self: Skeleton3d,
     bone_idx_: Int,
+    skin_scale_: Vector3,
 ) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
-        _gde_name := new_string_name_cstring("reset_bone_pose", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+        _gde_name := new_string_name_cstring("set_bone_skin_scale", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1530502735)
+    }
+    self := self
+    bone_idx_ := bone_idx_
+    skin_scale_ := skin_scale_
+    args := []__bindgen_gde.TypePtr {
+        &bone_idx_,
+        &skin_scale_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton3d_get_bone_skin_scale :: proc "contextless" (
+    self: Skeleton3d,
+    bone_idx_: Int,
+) -> (ret: Vector3) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_bone_skin_scale", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 711720468)
     }
     self := self
     bone_idx_ := bone_idx_
     args := []__bindgen_gde.TypePtr {
         &bone_idx_,
     }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+skeleton3d_reset_bone_pose :: proc "contextless" (
+    self: Skeleton3d,
+    bone_idx_: Int,
+    reset_bone_skin_scale_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("reset_bone_pose", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4023243586)
+    }
+    self := self
+    bone_idx_ := bone_idx_
+    reset_bone_skin_scale_ := reset_bone_skin_scale_
+    args := []__bindgen_gde.TypePtr {
+        &bone_idx_,
+        &reset_bone_skin_scale_,
+    }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 skeleton3d_reset_bone_poses :: proc "contextless" (
     self: Skeleton3d,
+    reset_bone_skin_scale_: Bool,
 ) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("reset_bone_poses", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 107499316)
     }
     self := self
+    reset_bone_skin_scale_ := reset_bone_skin_scale_
     args := []__bindgen_gde.TypePtr {
+        &reset_bone_skin_scale_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

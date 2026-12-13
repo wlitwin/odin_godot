@@ -64,7 +64,8 @@ Performance_Monitor :: enum int {
     Navigation_3d_Edge_Connection_Count = 56,
     Navigation_3d_Edge_Free_Count = 57,
     Navigation_3d_Obstacle_Count = 58,
-    Monitor_Max = 59,
+    Render_Streaming_Texture_Mem_Used = 59,
+    Monitor_Max = 60,
 }
 Performance_Monitor_Type :: enum int {
     Monitor_Type_Quantity = 0,

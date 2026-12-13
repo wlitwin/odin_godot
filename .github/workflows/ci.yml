@@ -30,10 +30,10 @@ jobs:
         if: matrix.component == 'bridge' || matrix.component == 'replay'
         run: |
           curl -fsSLo godot.zip \
-            https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
           unzip -q godot.zip
-          chmod +x Godot_v4.7.1-stable_linux.x86_64
-          echo "GODOT=$PWD/Godot_v4.7.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          echo "GODOT=$PWD/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
       - name: Dump engine API
         if: matrix.component == 'bridge' || matrix.component == 'replay'
         run: nix develop --command make api-dump

@@ -310,6 +310,24 @@ resource_loader_get_resource_uid :: proc "contextless" (
     return
 }
 
+resource_loader_get_resource_type :: proc "contextless" (
+    self: Resource_Loader,
+    path_: String,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_resource_type", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1703090593)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 resource_loader_list_directory :: proc "contextless" (
     self: Resource_Loader,
     directory_path_: String,

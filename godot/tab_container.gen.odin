@@ -223,6 +223,40 @@ tab_container_get_tab_alignment :: proc "contextless" (
     return
 }
 
+tab_container_set_tab_sizing :: proc "contextless" (
+    self: Tab_Container,
+    tab_sizing_: Tab_Bar_Sizing_Mode,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_tab_sizing", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3891044528)
+    }
+    self := self
+    tab_sizing_ := Int(tab_sizing_)
+    args := []__bindgen_gde.TypePtr {
+        &tab_sizing_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+tab_container_get_tab_sizing :: proc "contextless" (
+    self: Tab_Container,
+) -> (ret: Tab_Bar_Sizing_Mode) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_tab_sizing", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2145546792)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Tab_Bar_Sizing_Mode(__return_storage)
+    return
+}
+
 tab_container_set_tabs_position :: proc "contextless" (
     self: Tab_Container,
     tabs_position_: Tab_Container_Tab_Position,

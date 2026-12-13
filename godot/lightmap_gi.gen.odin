@@ -30,6 +30,7 @@ Lightmap_Gi_Bake_Error :: enum int {
     Bake_Error_Texture_Size_Too_Small = 9,
     Bake_Error_Lightmap_Too_Small = 10,
     Bake_Error_Atlas_Too_Small = 11,
+    Bake_Error_Texture_Exceeds_Device_Limit = 12,
 }
 Lightmap_Gi_Environment_Mode :: enum int {
     Environment_Mode_Disabled = 0,
@@ -781,6 +782,38 @@ lightmap_gi_get_camera_attributes :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_camera_attributes", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3921283215)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+lightmap_gi_set_specular_intensity :: proc "contextless" (
+    self: Lightmap_Gi,
+    specular_intensity_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_specular_intensity", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
+    }
+    self := self
+    specular_intensity_ := specular_intensity_
+    args := []__bindgen_gde.TypePtr {
+        &specular_intensity_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+lightmap_gi_get_specular_intensity :: proc "contextless" (
+    self: Lightmap_Gi,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_specular_intensity", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1740695150)
     }
     self := self
     args := []__bindgen_gde.TypePtr {

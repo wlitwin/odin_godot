@@ -12,7 +12,7 @@ and moves every frame.
 
 You need three things on your machine (the addon already provides the prebuilt engine core):
 
-1. **Godot 4.7+** — <https://godotengine.org> (the addon's `.gdextension` minimum)
+1. **Godot 4.8+** — <https://godotengine.org> (the addon's `.gdextension` minimum)
 2. **The Odin compiler — build `@ODIN_VERSION@` tested** — see the acquisition
    instructions below. This is the repository's patched development build, not
    an upstream release with that name. The bundled core validates the scripts

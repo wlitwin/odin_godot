@@ -38,6 +38,34 @@ new_image_format_loader_extension :: proc "contextless" () -> Image_Format_Loade
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+image_format_loader_extension_add_format_loader :: proc "contextless" (
+    self: Image_Format_Loader_Extension,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_format_loader", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+image_format_loader_extension_remove_format_loader :: proc "contextless" (
+    self: Image_Format_Loader_Extension,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_format_loader", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 image_format_loader_extension__get_recognized_extensions :: proc "contextless" (
     self: Image_Format_Loader_Extension,
 ) -> (ret: Packed_String_Array) {
@@ -80,34 +108,6 @@ image_format_loader_extension__load_image :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = Error(__return_storage)
     return
-}
-
-image_format_loader_extension_add_format_loader :: proc "contextless" (
-    self: Image_Format_Loader_Extension,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_format_loader", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-image_format_loader_extension_remove_format_loader :: proc "contextless" (
-    self: Image_Format_Loader_Extension,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("remove_format_loader", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

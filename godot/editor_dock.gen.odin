@@ -17,13 +17,15 @@ Editor_Dock_Dock_Slot :: enum int {
     Dock_Slot_Bottom = 8,
     Dock_Slot_Bottom_L = 9,
     Dock_Slot_Bottom_R = 10,
-    Dock_Slot_Max = 11,
+    Dock_Slot_Main_Screen = 11,
+    Dock_Slot_Max = 12,
 }
 
 Editor_Dock_Dock_Layout :: enum i64 {
     Dock_Layout_Vertical = 1,
     Dock_Layout_Horizontal = 2,
     Dock_Layout_Floating = 4,
+    Dock_Layout_Main_Screen = 8,
     Dock_Layout_All = 7,
 }
 
@@ -58,63 +60,6 @@ new_editor_dock :: proc "contextless" () -> Editor_Dock {
 // Variants, the variadic `extra: ..Variant` are appended, and the returned
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
-
-editor_dock__update_layout :: proc "contextless" (
-    self: Editor_Dock,
-    layout_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_update_layout", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    layout_ := layout_
-    args := []__bindgen_gde.TypePtr {
-        &layout_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_dock__save_layout_to_config :: proc "contextless" (
-    self: Editor_Dock,
-    config_: Config_File,
-    section_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_save_layout_to_config", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3076455711)
-    }
-    self := self
-    config_ := config_
-    section_ := section_
-    args := []__bindgen_gde.TypePtr {
-        &config_,
-        &section_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_dock__load_layout_from_config :: proc "contextless" (
-    self: Editor_Dock,
-    config_: Config_File,
-    section_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_load_layout_from_config", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2838822993)
-    }
-    self := self
-    config_ := config_
-    section_ := section_
-    args := []__bindgen_gde.TypePtr {
-        &config_,
-        &section_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
 
 editor_dock_open :: proc "contextless" (
     self: Editor_Dock,
@@ -309,6 +254,38 @@ editor_dock_is_closable :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("is_closable", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_dock_set_allow_switch_screen :: proc "contextless" (
+    self: Editor_Dock,
+    allow_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_allow_switch_screen", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    allow_ := allow_
+    args := []__bindgen_gde.TypePtr {
+        &allow_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_dock_is_allow_switch_screen :: proc "contextless" (
+    self: Editor_Dock,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_allow_switch_screen", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
     }
     self := self
@@ -546,6 +523,83 @@ editor_dock_get_available_layouts :: proc "contextless" (
     return
 }
 
+editor_dock__update_layout_and_slot :: proc "contextless" (
+    self: Editor_Dock,
+    layout_: Int,
+    slot_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_update_layout_and_slot", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3937882851)
+    }
+    self := self
+    layout_ := layout_
+    slot_ := slot_
+    args := []__bindgen_gde.TypePtr {
+        &layout_,
+        &slot_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_dock__save_layout_to_config :: proc "contextless" (
+    self: Editor_Dock,
+    config_: Config_File,
+    section_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_save_layout_to_config", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3076455711)
+    }
+    self := self
+    config_ := config_
+    section_ := section_
+    args := []__bindgen_gde.TypePtr {
+        &config_,
+        &section_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_dock__load_layout_from_config :: proc "contextless" (
+    self: Editor_Dock,
+    config_: Config_File,
+    section_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_load_layout_from_config", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2838822993)
+    }
+    self := self
+    config_ := config_
+    section_ := section_
+    args := []__bindgen_gde.TypePtr {
+        &config_,
+        &section_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_dock__update_layout :: proc "contextless" (
+    self: Editor_Dock,
+    layout_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_update_layout", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    layout_ := layout_
+    args := []__bindgen_gde.TypePtr {
+        &layout_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 
 // properties
 editor_dock_get_global :: proc "contextless" (self: Editor_Dock) -> Bool {
@@ -556,6 +610,9 @@ editor_dock_get_transient :: proc "contextless" (self: Editor_Dock) -> Bool {
 }
 editor_dock_get_closable :: proc "contextless" (self: Editor_Dock) -> Bool {
     return editor_dock_is_closable(self)
+}
+editor_dock_get_allow_switch_screen :: proc "contextless" (self: Editor_Dock) -> Bool {
+    return editor_dock_is_allow_switch_screen(self)
 }
 
 // Only interns the class StringName (used for object construction and as the

@@ -38,6 +38,35 @@ new_open_xr_extension_wrapper :: proc "contextless" () -> Open_Xr_Extension_Wrap
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+open_xr_extension_wrapper_get_openxr_api :: proc "contextless" (
+    self: Open_Xr_Extension_Wrapper,
+) -> (ret: Open_Xrapi_Extension) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_openxr_api", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1637791613)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_extension_wrapper_register_extension_wrapper :: proc "contextless" (
+    self: Open_Xr_Extension_Wrapper,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("register_extension_wrapper", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 open_xr_extension_wrapper__get_requested_extensions :: proc "contextless" (
     self: Open_Xr_Extension_Wrapper,
     xr_version_: Int,
@@ -245,6 +274,27 @@ open_xr_extension_wrapper__set_view_locate_info_and_get_next_pointer :: proc "co
     return
 }
 
+open_xr_extension_wrapper__set_spatial_container_views_locate_info_and_get_next_pointer :: proc "contextless" (
+    self: Open_Xr_Extension_Wrapper,
+    spatial_container_: Rid,
+    next_pointer_: rawptr,
+) -> (ret: u64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_spatial_container_views_locate_info_and_get_next_pointer", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2722015314)
+    }
+    self := self
+    spatial_container_ := spatial_container_
+    next_pointer_ := next_pointer_
+    args := []__bindgen_gde.TypePtr {
+        &spatial_container_,
+        &next_pointer_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 open_xr_extension_wrapper__set_reference_space_create_info_and_get_next_pointer :: proc "contextless" (
     self: Open_Xr_Extension_Wrapper,
     reference_space_type_: Int,
@@ -260,6 +310,27 @@ open_xr_extension_wrapper__set_reference_space_create_info_and_get_next_pointer 
     next_pointer_ := next_pointer_
     args := []__bindgen_gde.TypePtr {
         &reference_space_type_,
+        &next_pointer_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_extension_wrapper__set_spatial_container_create_info_and_get_next_pointer :: proc "contextless" (
+    self: Open_Xr_Extension_Wrapper,
+    spatial_container_: Rid,
+    next_pointer_: rawptr,
+) -> (ret: u64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_spatial_container_create_info_and_get_next_pointer", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2722015314)
+    }
+    self := self
+    spatial_container_ := spatial_container_
+    next_pointer_ := next_pointer_
+    args := []__bindgen_gde.TypePtr {
+        &spatial_container_,
         &next_pointer_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
@@ -796,33 +867,49 @@ open_xr_extension_wrapper__set_android_surface_swapchain_create_info_and_get_nex
     return
 }
 
-open_xr_extension_wrapper_get_openxr_api :: proc "contextless" (
+open_xr_extension_wrapper__get_camera_projections :: proc "contextless" (
     self: Open_Xr_Extension_Wrapper,
-) -> (ret: Open_Xrapi_Extension) {
+    tracker_name_: String_Name,
+    aspect_: f64,
+    z_near_: f64,
+    z_far_: f64,
+) -> (ret: Typed_Array(Projection)) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_openxr_api", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1637791613)
+        _gde_name := new_string_name_cstring("_get_camera_projections", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2969235509)
     }
     self := self
+    tracker_name_ := tracker_name_
+    aspect_ := aspect_
+    z_near_ := z_near_
+    z_far_ := z_far_
     args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+        &aspect_,
+        &z_near_,
+        &z_far_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
 }
 
-open_xr_extension_wrapper_register_extension_wrapper :: proc "contextless" (
+open_xr_extension_wrapper__get_camera_offsets :: proc "contextless" (
     self: Open_Xr_Extension_Wrapper,
-) {
+    tracker_name_: String_Name,
+) -> (ret: Typed_Array(Transform3d)) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
-        _gde_name := new_string_name_cstring("register_extension_wrapper", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+        _gde_name := new_string_name_cstring("_get_camera_offsets", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 689397652)
     }
     self := self
+    tracker_name_ := tracker_name_
     args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
     }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 

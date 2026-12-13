@@ -109,21 +109,6 @@ window_get_focused_window :: proc "contextless" (
 }
 
 
-window__get_contents_minimum_size :: proc "contextless" (
-    self: Window,
-) -> (ret: Vector2) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_contents_minimum_size", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 window_set_title :: proc "contextless" (
     self: Window,
     title_: String,
@@ -529,6 +514,38 @@ window_get_output_max_linear_value :: proc "contextless" (
     return
 }
 
+window_set_fullscreen_shortcut_enabled :: proc "contextless" (
+    self: Window,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_fullscreen_shortcut_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+window_is_fullscreen_shortcut_enabled :: proc "contextless" (
+    self: Window,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_fullscreen_shortcut_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 window_is_maximize_allowed :: proc "contextless" (
     self: Window,
 ) -> (ret: Bool) {
@@ -884,6 +901,23 @@ window_set_ime_position :: proc "contextless" (
     position_ := position_
     args := []__bindgen_gde.TypePtr {
         &position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+window_set_ime_rect :: proc "contextless" (
+    self: Window,
+    rect_: Rect2i,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_ime_rect", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1763793166)
+    }
+    self := self
+    rect_ := rect_
+    args := []__bindgen_gde.TypePtr {
+        &rect_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
@@ -1470,6 +1504,26 @@ window_add_theme_constant_override :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+window_add_theme_sound_override :: proc "contextless" (
+    self: Window,
+    name_: String_Name,
+    sound_: Audio_Stream,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_theme_sound_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3407455952)
+    }
+    self := self
+    name_ := name_
+    sound_ := sound_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &sound_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 window_remove_theme_icon_override :: proc "contextless" (
     self: Window,
     name_: String_Name,
@@ -1562,6 +1616,23 @@ window_remove_theme_constant_override :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("remove_theme_constant_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3304788590)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+window_remove_theme_sound_override :: proc "contextless" (
+    self: Window,
+    name_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_theme_sound_override", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3304788590)
     }
     self := self
@@ -1702,6 +1773,27 @@ window_get_theme_constant :: proc "contextless" (
     return
 }
 
+window_get_theme_sound :: proc "contextless" (
+    self: Window,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Audio_Stream) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_theme_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1579966710)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 window_has_theme_icon_override :: proc "contextless" (
     self: Window,
     name_: String_Name,
@@ -1799,6 +1891,24 @@ window_has_theme_constant_override :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("has_theme_constant_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+window_has_theme_sound_override :: proc "contextless" (
+    self: Window,
+    name_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_theme_sound_override", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
     }
     self := self
@@ -1923,6 +2033,27 @@ window_has_theme_constant :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("has_theme_constant", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 866386512)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+window_has_theme_sound :: proc "contextless" (
+    self: Window,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_theme_sound", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 866386512)
     }
     self := self
@@ -2368,6 +2499,21 @@ window_popup_exclusive_centered_clamped :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+window__get_contents_minimum_size :: proc "contextless" (
+    self: Window,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_contents_minimum_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 window_get_visible :: proc "contextless" (self: Window) -> Bool {
@@ -2462,6 +2608,9 @@ window_get_maximize_disabled :: proc "contextless" (self: Window) -> Bool {
 }
 window_set_maximize_disabled :: proc "contextless" (self: Window, value: Bool) {
     window_set_flag(self, Window_Flags(12), value)
+}
+window_get_fullscreen_shortcut_enabled :: proc "contextless" (self: Window) -> Bool {
+    return window_is_fullscreen_shortcut_enabled(self)
 }
 window_get_hdr_output_requested :: proc "contextless" (self: Window) -> Bool {
     return window_is_hdr_output_requested(self)

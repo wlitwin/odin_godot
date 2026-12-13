@@ -1,6 +1,6 @@
 # odin_godot — write Godot scripts in Odin
 
-Attach [Odin](https://odin-lang.org) `.odin` scripts to nodes in Godot 4.7+.
+Attach [Odin](https://odin-lang.org) `.odin` scripts to nodes in Godot 4.8+.
 The addon registers `_ready`, `_process`, signals, `@export`, and methods
 with the engine. The scripts compile into a native library.
 
@@ -56,7 +56,7 @@ game needs no compiler.
 
 | Need | Where |
 |------|-------|
-| **Godot 4.7+** | <https://godotengine.org> |
+| **Godot 4.8+** | <https://godotengine.org> |
 | **Odin compiler — build `@ODIN_VERSION@` tested** | [Obtain the tested compiler](docs/getting-started.md#obtain-the-tested-compiler) |
 | **A C linker** Odin can drive | macOS: Xcode Command Line Tools (`xcode-select --install`) · Linux: `gcc`/`clang` · Windows: Visual Studio Build Tools (run builds from a *"x64 Native Tools Command Prompt for VS"*) |
 
@@ -141,7 +141,7 @@ ship in this addon (`bin/macos`, `bin/linux`, `bin/windows`).
 is ahead-of-time linked into one Emscripten module *per project*. The editor's export plugin
 **builds it automatically** when you export to Web, provided you've done the one-time setup:
 
-1. Install the **Emscripten SDK** and activate **4.0.20** (the version Godot 4.7's web
+1. Install the **Emscripten SDK** and activate **6.0.12** (the version Godot 4.8's web
    templates use) — see <https://emscripten.org/docs/getting_started/downloads.html>.
 2. Set the **`odin_godot/emcc_bin`** project setting to the absolute path of `emcc` (and
    `odin_godot/odin_bin` to `odin`) so a Finder/Steam-launched editor can find them.
@@ -157,7 +157,7 @@ Choose **Export → Web**. For the full procedure, including serving headers, se
 | **Editor crashes after updating / replacing the addon** | Don't swap the addon's core dll while the editor is open — Godot tries to hot-reload the GDExtension in place and crashes ("class already registered"). **Quit Godot first, replace the SDK addon directories, then reopen.** (Same restart rule as first install.) |
 | Editor warns **"no compiled Odin scripts found"** | Normal on a fresh install — follow *Quick start* to build the scripts library. |
 | Editor warns **"`odin` not found"** (validation/reload off) | The editor process can't see `odin` on PATH. Set the `odin_godot/odin_bin` project setting to the absolute path of your `odin`, or launch the editor from a shell where `odin` is on PATH. |
-| Web export logs **"Emscripten `emcc` not found"** | Install the Emscripten SDK (activate 4.0.20) and set the `odin_godot/emcc_bin` project setting to its `emcc`. See [docs/exporting.md](docs/exporting.md). |
+| Web export logs **"Emscripten `emcc` not found"** | Install the Emscripten SDK (activate 6.0.12) and set the `odin_godot/emcc_bin` project setting to its `emcc`. See [docs/exporting.md](docs/exporting.md). |
 | Build error **"no Odin scripts found"** | You have no `scripts/` folder yet — copy the template (*Quick start*, step 1). |
 | **Headless/CI runs can't find the extension** ("No loader found for resource: …odin") | Godot registers the addon during the editor's import step, which headless runs skip. Run `godot --headless --path . --import` once (per fresh checkout / addon update) before `--script`/server runs — your CI script should do this unconditionally. |
 | Windows: odin errors on a path with spaces | The build scripts use relative paths to cope, but the most reliable fix is a space-free project path (e.g. `C:\games\mygame`). |

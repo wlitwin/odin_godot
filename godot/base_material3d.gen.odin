@@ -67,7 +67,8 @@ Base_Material3d_Feature :: enum int {
     Feature_Refraction = 10,
     Feature_Detail = 11,
     Feature_Bent_Normal_Mapping = 12,
-    Feature_Max = 13,
+    Feature_Particles_Animation = 13,
+    Feature_Max = 14,
 }
 Base_Material3d_Blend_Mode :: enum int {
     Blend_Mode_Mix = 0,
@@ -3153,6 +3154,12 @@ base_material3d_get_billboard_keep_scale :: proc "contextless" (self: Base_Mater
 }
 base_material3d_set_billboard_keep_scale :: proc "contextless" (self: Base_Material3d, value: Bool) {
     base_material3d_set_flag(self, Base_Material3d_Flags(5), value)
+}
+base_material3d_get_particles_anim_enabled :: proc "contextless" (self: Base_Material3d) -> Bool {
+    return base_material3d_get_feature(self, Base_Material3d_Feature(13))
+}
+base_material3d_set_particles_anim_enabled :: proc "contextless" (self: Base_Material3d, value: Bool) {
+    base_material3d_set_feature(self, Base_Material3d_Feature(13), value)
 }
 base_material3d_get_grow_amount :: proc "contextless" (self: Base_Material3d) -> f64 {
     return base_material3d_get_grow(self)

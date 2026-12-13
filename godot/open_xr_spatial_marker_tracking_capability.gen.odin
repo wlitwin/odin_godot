@@ -5,6 +5,12 @@ import __bindgen_gde "godot:gdext"
 Open_Xr_Spatial_Marker_Tracking_Capability_Constants :: enum {
 }
 
+Open_Xr_Spatial_Marker_Tracking_Capability_Marker_Type_Flags :: enum i64 {
+    Marker_Qr_Code = 1,
+    Marker_Micro_Qr_Code = 2,
+    Marker_Aruco = 4,
+    Marker_April_Tag = 8,
+}
 
 
 open_xr_spatial_marker_tracking_capability_name_ref :: proc "contextless" () -> ^String_Name {
@@ -150,6 +156,58 @@ open_xr_spatial_marker_tracking_capability_do_entity_update :: proc "contextless
         &component_data_,
         &next_snapshot_create_,
         &next_snapshot_query_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+open_xr_spatial_marker_tracking_capability_get_built_in_tracking_state :: proc "contextless" (
+    self: Open_Xr_Spatial_Marker_Tracking_Capability,
+) -> (ret: Open_Xr_Spatial_Entity_Extension_Tracking_State) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_built_in_tracking_state", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 434811308)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Open_Xr_Spatial_Entity_Extension_Tracking_State(__return_storage)
+    return
+}
+
+open_xr_spatial_marker_tracking_capability_start_built_in_tracking :: proc "contextless" (
+    self: Open_Xr_Spatial_Marker_Tracking_Capability,
+    marker_types_: Open_Xr_Spatial_Marker_Tracking_Capability_Marker_Type_Flags,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("start_built_in_tracking", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4090240782)
+    }
+    self := self
+    marker_types_ := Int(marker_types_)
+    args := []__bindgen_gde.TypePtr {
+        &marker_types_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_spatial_marker_tracking_capability_stop_built_in_tracking :: proc "contextless" (
+    self: Open_Xr_Spatial_Marker_Tracking_Capability,
+    clear_trackers_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("stop_built_in_tracking", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3216645846)
+    }
+    self := self
+    clear_trackers_ := clear_trackers_
+    args := []__bindgen_gde.TypePtr {
+        &clear_trackers_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

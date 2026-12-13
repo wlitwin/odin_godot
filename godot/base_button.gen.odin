@@ -49,33 +49,16 @@ new_base_button :: proc "contextless" () -> Base_Button {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-base_button__pressed :: proc "contextless" (
+base_button_press :: proc "contextless" (
     self: Base_Button,
 ) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
-        _gde_name := new_string_name_cstring("_pressed", true)
+        _gde_name := new_string_name_cstring("press", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
     }
     self := self
     args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-base_button__toggled :: proc "contextless" (
-    self: Base_Button,
-    toggled_on_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_toggled", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    toggled_on_ := toggled_on_
-    args := []__bindgen_gde.TypePtr {
-        &toggled_on_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
@@ -87,6 +70,23 @@ base_button_set_pressed :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("set_pressed", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    pressed_ := pressed_
+    args := []__bindgen_gde.TypePtr {
+        &pressed_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+base_button_set_pressed_no_signal :: proc "contextless" (
+    self: Base_Button,
+    pressed_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_pressed_no_signal", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
     }
     self := self
@@ -110,23 +110,6 @@ base_button_is_pressed :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
-}
-
-base_button_set_pressed_no_signal :: proc "contextless" (
-    self: Base_Button,
-    pressed_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_pressed_no_signal", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    pressed_ := pressed_
-    args := []__bindgen_gde.TypePtr {
-        &pressed_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 base_button_is_hovered :: proc "contextless" (
@@ -451,6 +434,37 @@ base_button_get_button_group :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+base_button__pressed :: proc "contextless" (
+    self: Base_Button,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_pressed", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+base_button__toggled :: proc "contextless" (
+    self: Base_Button,
+    toggled_on_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_toggled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    toggled_on_ := toggled_on_
+    args := []__bindgen_gde.TypePtr {
+        &toggled_on_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

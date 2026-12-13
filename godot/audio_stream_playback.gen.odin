@@ -38,6 +38,154 @@ new_audio_stream_playback :: proc "contextless" () -> Audio_Stream_Playback {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+audio_stream_playback_set_sample_playback :: proc "contextless" (
+    self: Audio_Stream_Playback,
+    playback_sample_: Audio_Sample_Playback,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_sample_playback", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3195455091)
+    }
+    self := self
+    playback_sample_ := playback_sample_
+    args := []__bindgen_gde.TypePtr {
+        &playback_sample_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+audio_stream_playback_get_sample_playback :: proc "contextless" (
+    self: Audio_Stream_Playback,
+) -> (ret: Audio_Sample_Playback) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_sample_playback", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3482738536)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+audio_stream_playback_mix_audio :: proc "contextless" (
+    self: Audio_Stream_Playback,
+    rate_scale_: f64,
+    frames_: Int,
+) -> (ret: Packed_Vector2_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mix_audio", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341291446)
+    }
+    self := self
+    rate_scale_ := rate_scale_
+    frames_ := frames_
+    args := []__bindgen_gde.TypePtr {
+        &rate_scale_,
+        &frames_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+audio_stream_playback_start :: proc "contextless" (
+    self: Audio_Stream_Playback,
+    from_pos_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("start", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1958160172)
+    }
+    self := self
+    from_pos_ := from_pos_
+    args := []__bindgen_gde.TypePtr {
+        &from_pos_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+audio_stream_playback_seek :: proc "contextless" (
+    self: Audio_Stream_Playback,
+    time_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("seek", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1958160172)
+    }
+    self := self
+    time_ := time_
+    args := []__bindgen_gde.TypePtr {
+        &time_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+audio_stream_playback_stop :: proc "contextless" (
+    self: Audio_Stream_Playback,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("stop", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+audio_stream_playback_get_loop_count :: proc "contextless" (
+    self: Audio_Stream_Playback,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_loop_count", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+audio_stream_playback_get_playback_position :: proc "contextless" (
+    self: Audio_Stream_Playback,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_playback_position", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1740695150)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+audio_stream_playback_is_playing :: proc "contextless" (
+    self: Audio_Stream_Playback,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_playing", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 audio_stream_playback__start :: proc "contextless" (
     self: Audio_Stream_Playback,
     from_pos_: f64,
@@ -206,154 +354,6 @@ audio_stream_playback__get_parameter :: proc "contextless" (
     name_ := name_
     args := []__bindgen_gde.TypePtr {
         &name_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-audio_stream_playback_set_sample_playback :: proc "contextless" (
-    self: Audio_Stream_Playback,
-    playback_sample_: Audio_Sample_Playback,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_sample_playback", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3195455091)
-    }
-    self := self
-    playback_sample_ := playback_sample_
-    args := []__bindgen_gde.TypePtr {
-        &playback_sample_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-audio_stream_playback_get_sample_playback :: proc "contextless" (
-    self: Audio_Stream_Playback,
-) -> (ret: Audio_Sample_Playback) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_sample_playback", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3482738536)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-audio_stream_playback_mix_audio :: proc "contextless" (
-    self: Audio_Stream_Playback,
-    rate_scale_: f64,
-    frames_: Int,
-) -> (ret: Packed_Vector2_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("mix_audio", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341291446)
-    }
-    self := self
-    rate_scale_ := rate_scale_
-    frames_ := frames_
-    args := []__bindgen_gde.TypePtr {
-        &rate_scale_,
-        &frames_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-audio_stream_playback_start :: proc "contextless" (
-    self: Audio_Stream_Playback,
-    from_pos_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("start", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1958160172)
-    }
-    self := self
-    from_pos_ := from_pos_
-    args := []__bindgen_gde.TypePtr {
-        &from_pos_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-audio_stream_playback_seek :: proc "contextless" (
-    self: Audio_Stream_Playback,
-    time_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("seek", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1958160172)
-    }
-    self := self
-    time_ := time_
-    args := []__bindgen_gde.TypePtr {
-        &time_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-audio_stream_playback_stop :: proc "contextless" (
-    self: Audio_Stream_Playback,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("stop", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-audio_stream_playback_get_loop_count :: proc "contextless" (
-    self: Audio_Stream_Playback,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_loop_count", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-audio_stream_playback_get_playback_position :: proc "contextless" (
-    self: Audio_Stream_Playback,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_playback_position", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1740695150)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-audio_stream_playback_is_playing :: proc "contextless" (
-    self: Audio_Stream_Playback,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("is_playing", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

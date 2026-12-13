@@ -512,6 +512,44 @@ copy_transform_modifier3d_is_axis_z_inverted :: proc "contextless" (
     return
 }
 
+copy_transform_modifier3d_set_global :: proc "contextless" (
+    self: Copy_Transform_Modifier3d,
+    index_: Int,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_global", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 300928843)
+    }
+    self := self
+    index_ := index_
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+copy_transform_modifier3d_is_global :: proc "contextless" (
+    self: Copy_Transform_Modifier3d,
+    index_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_global", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
+    }
+    self := self
+    index_ := index_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 copy_transform_modifier3d_set_relative :: proc "contextless" (
     self: Copy_Transform_Modifier3d,
     index_: Int,

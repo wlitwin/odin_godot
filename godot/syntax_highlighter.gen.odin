@@ -38,52 +38,6 @@ new_syntax_highlighter :: proc "contextless" () -> Syntax_Highlighter {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-syntax_highlighter__get_line_syntax_highlighting :: proc "contextless" (
-    self: Syntax_Highlighter,
-    line_: Int,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_line_syntax_highlighting", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3485342025)
-    }
-    self := self
-    line_ := line_
-    args := []__bindgen_gde.TypePtr {
-        &line_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-syntax_highlighter__clear_highlighting_cache :: proc "contextless" (
-    self: Syntax_Highlighter,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_clear_highlighting_cache", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-syntax_highlighter__update_cache :: proc "contextless" (
-    self: Syntax_Highlighter,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_update_cache", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 syntax_highlighter_get_line_syntax_highlighting :: proc "contextless" (
     self: Syntax_Highlighter,
     line_: Int,
@@ -143,6 +97,52 @@ syntax_highlighter_get_text_edit :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+syntax_highlighter__get_line_syntax_highlighting :: proc "contextless" (
+    self: Syntax_Highlighter,
+    line_: Int,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_line_syntax_highlighting", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3485342025)
+    }
+    self := self
+    line_ := line_
+    args := []__bindgen_gde.TypePtr {
+        &line_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+syntax_highlighter__clear_highlighting_cache :: proc "contextless" (
+    self: Syntax_Highlighter,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_clear_highlighting_cache", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+syntax_highlighter__update_cache :: proc "contextless" (
+    self: Syntax_Highlighter,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_update_cache", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

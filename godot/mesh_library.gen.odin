@@ -75,6 +75,26 @@ mesh_library_set_item_name :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+mesh_library_set_item_category :: proc "contextless" (
+    self: Mesh_Library,
+    id_: Int,
+    category_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_item_category", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3780747571)
+    }
+    self := self
+    id_ := id_
+    category_ := category_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
+        &category_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 mesh_library_set_item_mesh :: proc "contextless" (
     self: Mesh_Library,
     id_: Int,
@@ -243,6 +263,24 @@ mesh_library_get_item_name :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_item_name", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 844755477)
+    }
+    self := self
+    id_ := id_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_library_get_item_category :: proc "contextless" (
+    self: Mesh_Library,
+    id_: Int,
+) -> (ret: String_Name) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_item_category", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 659327637)
     }
     self := self
     id_ := id_

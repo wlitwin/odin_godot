@@ -1004,6 +1004,21 @@ os_get_locale :: proc "contextless" (
     return
 }
 
+os_get_preferred_locales :: proc "contextless" (
+    self: Os,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_preferred_locales", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 os_get_locale_language :: proc "contextless" (
     self: Os,
 ) -> (ret: String) {

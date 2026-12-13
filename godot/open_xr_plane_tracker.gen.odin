@@ -188,6 +188,36 @@ open_xr_plane_tracker_get_mesh_offset :: proc "contextless" (
     return
 }
 
+open_xr_plane_tracker_get_vertices :: proc "contextless" (
+    self: Open_Xr_Plane_Tracker,
+) -> (ret: Packed_Vector2_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_vertices", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2961356807)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_plane_tracker_get_indices :: proc "contextless" (
+    self: Open_Xr_Plane_Tracker,
+) -> (ret: Packed_Int32_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_indices", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 open_xr_plane_tracker_get_mesh :: proc "contextless" (
     self: Open_Xr_Plane_Tracker,
 ) -> (ret: Mesh) {

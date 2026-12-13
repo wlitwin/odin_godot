@@ -28,8 +28,8 @@ and compatibility limits; read their support pages before choosing a target.
 
 ## Run a game
 
-Install [Nix with flakes enabled](https://nixos.org/download/) and Godot 4.7.x.
-The development shell pins the compiler and build tools and expects Godot 4.7.1.
+Install [Nix with flakes enabled](https://nixos.org/download/) and Godot 4.8.x.
+The development shell pins the compiler and build tools and expects Godot 4.8.
 On macOS it uses `/Applications/Godot.app/Contents/MacOS/Godot`; set `GODOT` to
 your executable on another setup.
 

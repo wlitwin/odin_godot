@@ -38,6 +38,24 @@ new_physics_direct_space_state2d_extension :: proc "contextless" () -> Physics_D
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+physics_direct_space_state2d_extension_is_body_excluded_from_query :: proc "contextless" (
+    self: Physics_Direct_Space_State2d_Extension,
+    body_: Rid,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_body_excluded_from_query", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155700596)
+    }
+    self := self
+    body_ := body_
+    args := []__bindgen_gde.TypePtr {
+        &body_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 physics_direct_space_state2d_extension__intersect_ray :: proc "contextless" (
     self: Physics_Direct_Space_State2d_Extension,
     from_: Vector2,
@@ -277,24 +295,6 @@ physics_direct_space_state2d_extension__rest_info :: proc "contextless" (
         &collide_with_bodies_,
         &collide_with_areas_,
         &r_rest_info_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-physics_direct_space_state2d_extension_is_body_excluded_from_query :: proc "contextless" (
-    self: Physics_Direct_Space_State2d_Extension,
-    body_: Rid,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("is_body_excluded_from_query", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155700596)
-    }
-    self := self
-    body_ := body_
-    args := []__bindgen_gde.TypePtr {
-        &body_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

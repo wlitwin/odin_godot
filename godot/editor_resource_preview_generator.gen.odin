@@ -38,6 +38,23 @@ new_editor_resource_preview_generator :: proc "contextless" () -> Editor_Resourc
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_resource_preview_generator_request_draw_and_wait :: proc "contextless" (
+    self: Editor_Resource_Preview_Generator,
+    viewport_: Rid,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("request_draw_and_wait", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 145472570)
+    }
+    self := self
+    viewport_ := viewport_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_resource_preview_generator__handles :: proc "contextless" (
     self: Editor_Resource_Preview_Generator,
     type_: String,
@@ -132,23 +149,6 @@ editor_resource_preview_generator__can_generate_small_preview :: proc "contextle
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
-}
-
-editor_resource_preview_generator_request_draw_and_wait :: proc "contextless" (
-    self: Editor_Resource_Preview_Generator,
-    viewport_: Rid,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("request_draw_and_wait", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 145472570)
-    }
-    self := self
-    viewport_ := viewport_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

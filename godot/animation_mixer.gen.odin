@@ -52,36 +52,6 @@ new_animation_mixer :: proc "contextless" () -> Animation_Mixer {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-animation_mixer__post_process_key_value :: proc "contextless" (
-    self: Animation_Mixer,
-    animation_: Animation,
-    track_: Int,
-    value_: Variant,
-    object_id_: Int,
-    object_sub_idx_: Int,
-) -> (ret: Variant) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_post_process_key_value", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2716908335)
-    }
-    self := self
-    animation_ := animation_
-    track_ := track_
-    value_ := value_
-    object_id_ := object_id_
-    object_sub_idx_ := object_sub_idx_
-    args := []__bindgen_gde.TypePtr {
-        &animation_,
-        &track_,
-        &value_,
-        &object_id_,
-        &object_sub_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 animation_mixer_add_animation_library :: proc "contextless" (
     self: Animation_Mixer,
     name_: String_Name,
@@ -750,6 +720,36 @@ animation_mixer_find_animation_library :: proc "contextless" (
     animation_ := animation_
     args := []__bindgen_gde.TypePtr {
         &animation_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_mixer__post_process_key_value :: proc "contextless" (
+    self: Animation_Mixer,
+    animation_: Animation,
+    track_: Int,
+    value_: Variant,
+    object_id_: Int,
+    object_sub_idx_: Int,
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_post_process_key_value", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2716908335)
+    }
+    self := self
+    animation_ := animation_
+    track_ := track_
+    value_ := value_
+    object_id_ := object_id_
+    object_sub_idx_ := object_sub_idx_
+    args := []__bindgen_gde.TypePtr {
+        &animation_,
+        &track_,
+        &value_,
+        &object_id_,
+        &object_sub_idx_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

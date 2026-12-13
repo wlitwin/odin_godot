@@ -70,417 +70,6 @@ new_editor_plugin :: proc "contextless" () -> Editor_Plugin {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-editor_plugin__forward_canvas_gui_input :: proc "contextless" (
-    self: Editor_Plugin,
-    event_: Input_Event,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_canvas_gui_input", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1062211774)
-    }
-    self := self
-    event_ := event_
-    args := []__bindgen_gde.TypePtr {
-        &event_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__forward_canvas_draw_over_viewport :: proc "contextless" (
-    self: Editor_Plugin,
-    viewport_control_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_canvas_draw_over_viewport", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
-    }
-    self := self
-    viewport_control_ := viewport_control_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__forward_canvas_force_draw_over_viewport :: proc "contextless" (
-    self: Editor_Plugin,
-    viewport_control_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_canvas_force_draw_over_viewport", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
-    }
-    self := self
-    viewport_control_ := viewport_control_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__forward_3d_gui_input :: proc "contextless" (
-    self: Editor_Plugin,
-    viewport_camera_: Camera3d,
-    event_: Input_Event,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_3d_gui_input", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1018736637)
-    }
-    self := self
-    viewport_camera_ := viewport_camera_
-    event_ := event_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_camera_,
-        &event_,
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-editor_plugin__forward_3d_draw_over_viewport :: proc "contextless" (
-    self: Editor_Plugin,
-    viewport_control_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_3d_draw_over_viewport", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
-    }
-    self := self
-    viewport_control_ := viewport_control_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__forward_3d_force_draw_over_viewport :: proc "contextless" (
-    self: Editor_Plugin,
-    viewport_control_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_forward_3d_force_draw_over_viewport", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
-    }
-    self := self
-    viewport_control_ := viewport_control_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__get_plugin_name :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_plugin_name", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__get_plugin_icon :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: Texture2d) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_plugin_icon", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3635182373)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__has_main_screen :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_has_main_screen", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__make_visible :: proc "contextless" (
-    self: Editor_Plugin,
-    visible_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_make_visible", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    visible_ := visible_
-    args := []__bindgen_gde.TypePtr {
-        &visible_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__edit :: proc "contextless" (
-    self: Editor_Plugin,
-    object_: Object,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_edit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3975164845)
-    }
-    self := self
-    object_ := object_
-    args := []__bindgen_gde.TypePtr {
-        &object_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__handles :: proc "contextless" (
-    self: Editor_Plugin,
-    object_: Object,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_handles", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 397768994)
-    }
-    self := self
-    object_ := object_
-    args := []__bindgen_gde.TypePtr {
-        &object_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__get_state :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_state", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3102165223)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__set_state :: proc "contextless" (
-    self: Editor_Plugin,
-    state_: Dictionary,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_state", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155329257)
-    }
-    self := self
-    state_ := state_
-    args := []__bindgen_gde.TypePtr {
-        &state_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__clear :: proc "contextless" (
-    self: Editor_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_clear", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__get_unsaved_status :: proc "contextless" (
-    self: Editor_Plugin,
-    for_scene_: String,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_unsaved_status", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3135753539)
-    }
-    self := self
-    for_scene_ := for_scene_
-    args := []__bindgen_gde.TypePtr {
-        &for_scene_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__save_external_data :: proc "contextless" (
-    self: Editor_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_save_external_data", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__apply_changes :: proc "contextless" (
-    self: Editor_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_apply_changes", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__get_breakpoints :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: Packed_String_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_breakpoints", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__set_window_layout :: proc "contextless" (
-    self: Editor_Plugin,
-    configuration_: Config_File,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_window_layout", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 853519107)
-    }
-    self := self
-    configuration_ := configuration_
-    args := []__bindgen_gde.TypePtr {
-        &configuration_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__get_window_layout :: proc "contextless" (
-    self: Editor_Plugin,
-    configuration_: Config_File,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_window_layout", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 853519107)
-    }
-    self := self
-    configuration_ := configuration_
-    args := []__bindgen_gde.TypePtr {
-        &configuration_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__build :: proc "contextless" (
-    self: Editor_Plugin,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_build", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2240911060)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__run_scene :: proc "contextless" (
-    self: Editor_Plugin,
-    scene_: String,
-    args_: Packed_String_Array,
-) -> (ret: Packed_String_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_run_scene", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3911848509)
-    }
-    self := self
-    scene_ := scene_
-    args_ := args_
-    args := []__bindgen_gde.TypePtr {
-        &scene_,
-        &args_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_plugin__enable_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_enable_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin__disable_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_disable_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 editor_plugin_add_dock :: proc "contextless" (
     self: Editor_Plugin,
     dock_: Editor_Dock,
@@ -990,80 +579,6 @@ editor_plugin_remove_import_plugin :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
-editor_plugin_add_scene_format_importer_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    scene_format_importer_: Editor_Scene_Format_Importer,
-    first_priority_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_scene_format_importer_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2764104752)
-    }
-    self := self
-    scene_format_importer_ := scene_format_importer_
-    first_priority_ := first_priority_
-    args := []__bindgen_gde.TypePtr {
-        &scene_format_importer_,
-        &first_priority_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin_remove_scene_format_importer_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    scene_format_importer_: Editor_Scene_Format_Importer,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("remove_scene_format_importer_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2637776123)
-    }
-    self := self
-    scene_format_importer_ := scene_format_importer_
-    args := []__bindgen_gde.TypePtr {
-        &scene_format_importer_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin_add_scene_post_import_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    scene_import_plugin_: Editor_Scene_Post_Import_Plugin,
-    first_priority_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_scene_post_import_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3492436322)
-    }
-    self := self
-    scene_import_plugin_ := scene_import_plugin_
-    first_priority_ := first_priority_
-    args := []__bindgen_gde.TypePtr {
-        &scene_import_plugin_,
-        &first_priority_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin_remove_scene_post_import_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    scene_import_plugin_: Editor_Scene_Post_Import_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("remove_scene_post_import_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3045178206)
-    }
-    self := self
-    scene_import_plugin_ := scene_import_plugin_
-    args := []__bindgen_gde.TypePtr {
-        &scene_import_plugin_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 editor_plugin_add_export_plugin :: proc "contextless" (
     self: Editor_Plugin,
     plugin_: Editor_Export_Plugin,
@@ -1128,40 +643,6 @@ editor_plugin_remove_export_platform :: proc "contextless" (
     platform_ := platform_
     args := []__bindgen_gde.TypePtr {
         &platform_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin_add_node_3d_gizmo_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    plugin_: Editor_Node3d_Gizmo_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_node_3d_gizmo_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1541015022)
-    }
-    self := self
-    plugin_ := plugin_
-    args := []__bindgen_gde.TypePtr {
-        &plugin_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_plugin_remove_node_3d_gizmo_plugin :: proc "contextless" (
-    self: Editor_Plugin,
-    plugin_: Editor_Node3d_Gizmo_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("remove_node_3d_gizmo_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1541015022)
-    }
-    self := self
-    plugin_ := plugin_
-    args := []__bindgen_gde.TypePtr {
-        &plugin_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
@@ -1299,6 +780,114 @@ editor_plugin_remove_context_menu_plugin :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+editor_plugin_add_node_3d_gizmo_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    plugin_: Editor_Node3d_Gizmo_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_node_3d_gizmo_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1541015022)
+    }
+    self := self
+    plugin_ := plugin_
+    args := []__bindgen_gde.TypePtr {
+        &plugin_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin_remove_node_3d_gizmo_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    plugin_: Editor_Node3d_Gizmo_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_node_3d_gizmo_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1541015022)
+    }
+    self := self
+    plugin_ := plugin_
+    args := []__bindgen_gde.TypePtr {
+        &plugin_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin_add_scene_format_importer_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    scene_format_importer_: Editor_Scene_Format_Importer,
+    first_priority_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_scene_format_importer_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2764104752)
+    }
+    self := self
+    scene_format_importer_ := scene_format_importer_
+    first_priority_ := first_priority_
+    args := []__bindgen_gde.TypePtr {
+        &scene_format_importer_,
+        &first_priority_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin_remove_scene_format_importer_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    scene_format_importer_: Editor_Scene_Format_Importer,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_scene_format_importer_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2637776123)
+    }
+    self := self
+    scene_format_importer_ := scene_format_importer_
+    args := []__bindgen_gde.TypePtr {
+        &scene_format_importer_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin_add_scene_post_import_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    scene_import_plugin_: Editor_Scene_Post_Import_Plugin,
+    first_priority_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_scene_post_import_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3492436322)
+    }
+    self := self
+    scene_import_plugin_ := scene_import_plugin_
+    first_priority_ := first_priority_
+    args := []__bindgen_gde.TypePtr {
+        &scene_import_plugin_,
+        &first_priority_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin_remove_scene_post_import_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+    scene_import_plugin_: Editor_Scene_Post_Import_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_scene_post_import_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3045178206)
+    }
+    self := self
+    scene_import_plugin_ := scene_import_plugin_
+    args := []__bindgen_gde.TypePtr {
+        &scene_import_plugin_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_plugin_get_editor_interface :: proc "contextless" (
     self: Editor_Plugin,
 ) -> (ret: Editor_Interface) {
@@ -1376,6 +965,417 @@ editor_plugin_get_plugin_version :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+editor_plugin__forward_canvas_gui_input :: proc "contextless" (
+    self: Editor_Plugin,
+    event_: Input_Event,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_canvas_gui_input", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1062211774)
+    }
+    self := self
+    event_ := event_
+    args := []__bindgen_gde.TypePtr {
+        &event_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__forward_canvas_draw_over_viewport :: proc "contextless" (
+    self: Editor_Plugin,
+    viewport_control_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_canvas_draw_over_viewport", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
+    }
+    self := self
+    viewport_control_ := viewport_control_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__forward_canvas_force_draw_over_viewport :: proc "contextless" (
+    self: Editor_Plugin,
+    viewport_control_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_canvas_force_draw_over_viewport", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
+    }
+    self := self
+    viewport_control_ := viewport_control_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__forward_3d_gui_input :: proc "contextless" (
+    self: Editor_Plugin,
+    viewport_camera_: Camera3d,
+    event_: Input_Event,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_3d_gui_input", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1018736637)
+    }
+    self := self
+    viewport_camera_ := viewport_camera_
+    event_ := event_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_camera_,
+        &event_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+editor_plugin__forward_3d_draw_over_viewport :: proc "contextless" (
+    self: Editor_Plugin,
+    viewport_control_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_3d_draw_over_viewport", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
+    }
+    self := self
+    viewport_control_ := viewport_control_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__forward_3d_force_draw_over_viewport :: proc "contextless" (
+    self: Editor_Plugin,
+    viewport_control_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_forward_3d_force_draw_over_viewport", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
+    }
+    self := self
+    viewport_control_ := viewport_control_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__get_plugin_name :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_plugin_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__get_plugin_icon :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: Texture2d) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_plugin_icon", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3635182373)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__has_main_screen :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_has_main_screen", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__make_visible :: proc "contextless" (
+    self: Editor_Plugin,
+    visible_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_make_visible", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    visible_ := visible_
+    args := []__bindgen_gde.TypePtr {
+        &visible_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__edit :: proc "contextless" (
+    self: Editor_Plugin,
+    object_: Object,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_edit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3975164845)
+    }
+    self := self
+    object_ := object_
+    args := []__bindgen_gde.TypePtr {
+        &object_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__handles :: proc "contextless" (
+    self: Editor_Plugin,
+    object_: Object,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_handles", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 397768994)
+    }
+    self := self
+    object_ := object_
+    args := []__bindgen_gde.TypePtr {
+        &object_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__get_state :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_state", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3102165223)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__set_state :: proc "contextless" (
+    self: Editor_Plugin,
+    state_: Dictionary,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_state", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155329257)
+    }
+    self := self
+    state_ := state_
+    args := []__bindgen_gde.TypePtr {
+        &state_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__clear :: proc "contextless" (
+    self: Editor_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_clear", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__get_unsaved_status :: proc "contextless" (
+    self: Editor_Plugin,
+    for_scene_: String,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_unsaved_status", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3135753539)
+    }
+    self := self
+    for_scene_ := for_scene_
+    args := []__bindgen_gde.TypePtr {
+        &for_scene_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__save_external_data :: proc "contextless" (
+    self: Editor_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_save_external_data", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__apply_changes :: proc "contextless" (
+    self: Editor_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_apply_changes", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__get_breakpoints :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_breakpoints", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__set_window_layout :: proc "contextless" (
+    self: Editor_Plugin,
+    configuration_: Config_File,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_window_layout", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 853519107)
+    }
+    self := self
+    configuration_ := configuration_
+    args := []__bindgen_gde.TypePtr {
+        &configuration_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__get_window_layout :: proc "contextless" (
+    self: Editor_Plugin,
+    configuration_: Config_File,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_window_layout", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 853519107)
+    }
+    self := self
+    configuration_ := configuration_
+    args := []__bindgen_gde.TypePtr {
+        &configuration_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__build :: proc "contextless" (
+    self: Editor_Plugin,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_build", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2240911060)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__run_scene :: proc "contextless" (
+    self: Editor_Plugin,
+    scene_: String,
+    args_: Packed_String_Array,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_run_scene", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3911848509)
+    }
+    self := self
+    scene_ := scene_
+    args_ := args_
+    args := []__bindgen_gde.TypePtr {
+        &scene_,
+        &args_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_plugin__enable_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_enable_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_plugin__disable_plugin :: proc "contextless" (
+    self: Editor_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_disable_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

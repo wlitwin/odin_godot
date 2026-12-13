@@ -71,6 +71,7 @@ Mesh_Array_Format :: enum i64 {
     Array_Flag_Use_8_Bone_Weights = 134217728,
     Array_Flag_Uses_Empty_Vertex_Array = 268435456,
     Array_Flag_Compress_Attributes = 536870912,
+    Array_Flag_Use_Storage_Buffer = 1073741824,
 }
 
 
@@ -104,6 +105,243 @@ new_mesh :: proc "contextless" () -> Mesh {
 // Variants, the variadic `extra: ..Variant` are appended, and the returned
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
+
+mesh_set_lightmap_size_hint :: proc "contextless" (
+    self: Mesh,
+    size_: Vector2i,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_lightmap_size_hint", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1130785943)
+    }
+    self := self
+    size_ := size_
+    args := []__bindgen_gde.TypePtr {
+        &size_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+mesh_get_lightmap_size_hint :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Vector2i) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_lightmap_size_hint", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3690982128)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_get_aabb :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Aabb) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_aabb", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1068685055)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_get_faces :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Packed_Vector3_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_faces", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 497664490)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_get_surface_count :: proc "contextless" (
+    self: Mesh,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_surface_count", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+mesh_surface_get_arrays :: proc "contextless" (
+    self: Mesh,
+    surf_idx_: Int,
+) -> (ret: Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("surface_get_arrays", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 663333327)
+    }
+    self := self
+    surf_idx_ := surf_idx_
+    args := []__bindgen_gde.TypePtr {
+        &surf_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_surface_get_blend_shape_arrays :: proc "contextless" (
+    self: Mesh,
+    surf_idx_: Int,
+) -> (ret: Typed_Array(Array)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("surface_get_blend_shape_arrays", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 663333327)
+    }
+    self := self
+    surf_idx_ := surf_idx_
+    args := []__bindgen_gde.TypePtr {
+        &surf_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_surface_set_material :: proc "contextless" (
+    self: Mesh,
+    surf_idx_: Int,
+    material_: Material,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("surface_set_material", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3671737478)
+    }
+    self := self
+    surf_idx_ := surf_idx_
+    material_ := material_
+    args := []__bindgen_gde.TypePtr {
+        &surf_idx_,
+        &material_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+mesh_surface_get_material :: proc "contextless" (
+    self: Mesh,
+    surf_idx_: Int,
+) -> (ret: Material) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("surface_get_material", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2897466400)
+    }
+    self := self
+    surf_idx_ := surf_idx_
+    args := []__bindgen_gde.TypePtr {
+        &surf_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_create_placeholder :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Resource) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_placeholder", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 121922552)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_create_outline :: proc "contextless" (
+    self: Mesh,
+    margin_: f64,
+) -> (ret: Mesh) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_outline", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1208642001)
+    }
+    self := self
+    margin_ := margin_
+    args := []__bindgen_gde.TypePtr {
+        &margin_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_generate_triangle_mesh :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Triangle_Mesh) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("generate_triangle_mesh", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3476533166)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_create_trimesh_shape :: proc "contextless" (
+    self: Mesh,
+) -> (ret: Concave_Polygon_Shape3d) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_trimesh_shape", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4160111210)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+mesh_create_convex_shape :: proc "contextless" (
+    self: Mesh,
+    clean_: Bool,
+    simplify_: Bool,
+) -> (ret: Convex_Polygon_Shape3d) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_convex_shape", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2529984628)
+    }
+    self := self
+    clean_ := clean_
+    simplify_ := simplify_
+    args := []__bindgen_gde.TypePtr {
+        &clean_,
+        &simplify_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
 
 mesh__get_surface_count :: proc "contextless" (
     self: Mesh,
@@ -356,243 +594,6 @@ mesh__get_aabb :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("_get_aabb", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1068685055)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_set_lightmap_size_hint :: proc "contextless" (
-    self: Mesh,
-    size_: Vector2i,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_lightmap_size_hint", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1130785943)
-    }
-    self := self
-    size_ := size_
-    args := []__bindgen_gde.TypePtr {
-        &size_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-mesh_get_lightmap_size_hint :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Vector2i) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_lightmap_size_hint", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3690982128)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_get_aabb :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Aabb) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_aabb", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1068685055)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_get_faces :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Packed_Vector3_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_faces", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 497664490)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_get_surface_count :: proc "contextless" (
-    self: Mesh,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_surface_count", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-mesh_surface_get_arrays :: proc "contextless" (
-    self: Mesh,
-    surf_idx_: Int,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("surface_get_arrays", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 663333327)
-    }
-    self := self
-    surf_idx_ := surf_idx_
-    args := []__bindgen_gde.TypePtr {
-        &surf_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_surface_get_blend_shape_arrays :: proc "contextless" (
-    self: Mesh,
-    surf_idx_: Int,
-) -> (ret: Typed_Array(Array)) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("surface_get_blend_shape_arrays", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 663333327)
-    }
-    self := self
-    surf_idx_ := surf_idx_
-    args := []__bindgen_gde.TypePtr {
-        &surf_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_surface_set_material :: proc "contextless" (
-    self: Mesh,
-    surf_idx_: Int,
-    material_: Material,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("surface_set_material", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3671737478)
-    }
-    self := self
-    surf_idx_ := surf_idx_
-    material_ := material_
-    args := []__bindgen_gde.TypePtr {
-        &surf_idx_,
-        &material_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-mesh_surface_get_material :: proc "contextless" (
-    self: Mesh,
-    surf_idx_: Int,
-) -> (ret: Material) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("surface_get_material", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2897466400)
-    }
-    self := self
-    surf_idx_ := surf_idx_
-    args := []__bindgen_gde.TypePtr {
-        &surf_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_create_placeholder :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Resource) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_placeholder", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 121922552)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_create_trimesh_shape :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Concave_Polygon_Shape3d) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_trimesh_shape", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4160111210)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_create_convex_shape :: proc "contextless" (
-    self: Mesh,
-    clean_: Bool,
-    simplify_: Bool,
-) -> (ret: Convex_Polygon_Shape3d) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_convex_shape", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2529984628)
-    }
-    self := self
-    clean_ := clean_
-    simplify_ := simplify_
-    args := []__bindgen_gde.TypePtr {
-        &clean_,
-        &simplify_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_create_outline :: proc "contextless" (
-    self: Mesh,
-    margin_: f64,
-) -> (ret: Mesh) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_outline", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1208642001)
-    }
-    self := self
-    margin_ := margin_
-    args := []__bindgen_gde.TypePtr {
-        &margin_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-mesh_generate_triangle_mesh :: proc "contextless" (
-    self: Mesh,
-) -> (ret: Triangle_Mesh) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("generate_triangle_mesh", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3476533166)
     }
     self := self
     args := []__bindgen_gde.TypePtr {

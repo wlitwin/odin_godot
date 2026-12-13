@@ -36,6 +36,13 @@ Rich_Text_Label_Image_Update_Mask :: enum i64 {
     Update_Tooltip = 64,
     Update_Width_Unit = 128,
 }
+Rich_Text_Label_Resource_Access_Flag :: enum i64 {
+    Resource_Access_Resources = 1,
+    Resource_Access_Userdata = 2,
+    Resource_Access_Filesystem = 4,
+    Resource_Access_Pipe = 8,
+    Resource_Access_Network = 16,
+}
 
 
 rich_text_label_name_ref :: proc "contextless" () -> ^String_Name {
@@ -1569,6 +1576,123 @@ rich_text_label_is_fit_content_enabled :: proc "contextless" (
     return
 }
 
+rich_text_label_set_resize_font_to_fit :: proc "contextless" (
+    self: Rich_Text_Label,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_resize_font_to_fit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rich_text_label_is_resize_font_to_fit_enabled :: proc "contextless" (
+    self: Rich_Text_Label,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_resize_font_to_fit_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rich_text_label_set_minimum_font_size :: proc "contextless" (
+    self: Rich_Text_Label,
+    size_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_minimum_font_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    size_ := size_
+    args := []__bindgen_gde.TypePtr {
+        &size_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rich_text_label_get_minimum_font_size :: proc "contextless" (
+    self: Rich_Text_Label,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_minimum_font_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+rich_text_label_set_maximum_font_size :: proc "contextless" (
+    self: Rich_Text_Label,
+    size_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_maximum_font_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    size_ := size_
+    args := []__bindgen_gde.TypePtr {
+        &size_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rich_text_label_get_maximum_font_size :: proc "contextless" (
+    self: Rich_Text_Label,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_maximum_font_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+rich_text_label_get_rendered_font_size :: proc "contextless" (
+    self: Rich_Text_Label,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_rendered_font_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 rich_text_label_set_selection_enabled :: proc "contextless" (
     self: Rich_Text_Label,
     enabled_: Bool,
@@ -2494,6 +2618,40 @@ rich_text_label_menu_option :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+rich_text_label_get_resource_access_flags :: proc "contextless" (
+    self: Rich_Text_Label,
+) -> (ret: Rich_Text_Label_Resource_Access_Flag) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_resource_access_flags", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2228477831)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Rich_Text_Label_Resource_Access_Flag(__return_storage)
+    return
+}
+
+rich_text_label_set_resource_access_flags :: proc "contextless" (
+    self: Rich_Text_Label,
+    flags_: Rich_Text_Label_Resource_Access_Flag,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_resource_access_flags", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4127961739)
+    }
+    self := self
+    flags_ := Int(flags_)
+    args := []__bindgen_gde.TypePtr {
+        &flags_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 
 // properties
 rich_text_label_get_bbcode_enabled :: proc "contextless" (self: Rich_Text_Label) -> Bool {
@@ -2555,6 +2713,9 @@ rich_text_label_get_deselect_on_focus_loss_enabled :: proc "contextless" (self: 
 }
 rich_text_label_get_drag_and_drop_selection_enabled :: proc "contextless" (self: Rich_Text_Label) -> Bool {
     return rich_text_label_is_drag_and_drop_selection_enabled(self)
+}
+rich_text_label_get_resize_font_to_fit :: proc "contextless" (self: Rich_Text_Label) -> Bool {
+    return rich_text_label_is_resize_font_to_fit_enabled(self)
 }
 
 // Only interns the class StringName (used for object construction and as the

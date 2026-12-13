@@ -46,26 +46,6 @@ new_compositor_effect :: proc "contextless" () -> Compositor_Effect {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-compositor_effect__render_callback :: proc "contextless" (
-    self: Compositor_Effect,
-    effect_callback_type_: Int,
-    render_data_: Render_Data,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_render_callback", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153422729)
-    }
-    self := self
-    effect_callback_type_ := effect_callback_type_
-    render_data_ := render_data_
-    args := []__bindgen_gde.TypePtr {
-        &effect_callback_type_,
-        &render_data_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 compositor_effect_set_enabled :: proc "contextless" (
     self: Compositor_Effect,
     enabled_: Bool,
@@ -290,6 +270,26 @@ compositor_effect_get_needs_separate_specular :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+compositor_effect__render_callback :: proc "contextless" (
+    self: Compositor_Effect,
+    effect_callback_type_: Int,
+    render_data_: Render_Data,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_render_callback", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153422729)
+    }
+    self := self
+    effect_callback_type_ := effect_callback_type_
+    render_data_ := render_data_
+    args := []__bindgen_gde.TypePtr {
+        &effect_callback_type_,
+        &render_data_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

@@ -38,54 +38,6 @@ new_skeleton_modification2d :: proc "contextless" () -> Skeleton_Modification2d 
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-skeleton_modification2d__execute :: proc "contextless" (
-    self: Skeleton_Modification2d,
-    delta_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_execute", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
-    }
-    self := self
-    delta_ := delta_
-    args := []__bindgen_gde.TypePtr {
-        &delta_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-skeleton_modification2d__setup_modification :: proc "contextless" (
-    self: Skeleton_Modification2d,
-    modification_stack_: Skeleton_Modification_Stack2d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_setup_modification", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3907307132)
-    }
-    self := self
-    modification_stack_ := modification_stack_
-    args := []__bindgen_gde.TypePtr {
-        &modification_stack_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-skeleton_modification2d__draw_editor_gizmo :: proc "contextless" (
-    self: Skeleton_Modification2d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_draw_editor_gizmo", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 skeleton_modification2d_set_enabled :: proc "contextless" (
     self: Skeleton_Modification2d,
     enabled_: Bool,
@@ -256,6 +208,54 @@ skeleton_modification2d_get_editor_draw_gizmo :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+skeleton_modification2d__execute :: proc "contextless" (
+    self: Skeleton_Modification2d,
+    delta_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_execute", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
+    }
+    self := self
+    delta_ := delta_
+    args := []__bindgen_gde.TypePtr {
+        &delta_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton_modification2d__setup_modification :: proc "contextless" (
+    self: Skeleton_Modification2d,
+    modification_stack_: Skeleton_Modification_Stack2d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_setup_modification", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3907307132)
+    }
+    self := self
+    modification_stack_ := modification_stack_
+    args := []__bindgen_gde.TypePtr {
+        &modification_stack_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+skeleton_modification2d__draw_editor_gizmo :: proc "contextless" (
+    self: Skeleton_Modification2d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_draw_editor_gizmo", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

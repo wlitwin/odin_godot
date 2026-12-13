@@ -18,7 +18,7 @@ Use absolute tool/library paths and fresh output directories. Build the selected
 Web archive with `build/build_box3d.sh WebSIMD CACHE`. Existing web Node dependencies
 must be available. These commands execute local builds and browsers.
 
-The optional `godot4.7.1-web-dlink-rtc-scratch-v1` profile derives a custom
+The optional `godot4.8-web-dlink-rtc-scratch-v1` profile derives a custom
 template from the exact pinned official `web_dlink_release.zip`. It changes
 only the binary RTC send bridge in `godot.js`: one 64 KiB buffer per engine
 JavaScript module replaces fresh packet backing buffers and byte-at-a-time

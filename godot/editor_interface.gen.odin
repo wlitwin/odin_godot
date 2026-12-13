@@ -38,6 +38,21 @@ new_editor_interface :: proc "contextless" () -> Editor_Interface {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_interface_is_exiting :: proc "contextless" (
+    self: Editor_Interface,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_exiting", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_interface_restart_editor :: proc "contextless" (
     self: Editor_Interface,
     save_: Bool,
@@ -175,6 +190,21 @@ editor_interface_get_editor_undo_redo :: proc "contextless" (
     return
 }
 
+editor_interface_get_scene_paint_2d :: proc "contextless" (
+    self: Editor_Interface,
+) -> (ret: Scene_Paint2d_Editor) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_scene_paint_2d", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4188778635)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_interface_make_mesh_previews :: proc "contextless" (
     self: Editor_Interface,
     meshes_: Typed_Array(Mesh),
@@ -264,21 +294,6 @@ editor_interface_get_base_control :: proc "contextless" (
     return
 }
 
-editor_interface_get_editor_main_screen :: proc "contextless" (
-    self: Editor_Interface,
-) -> (ret: V_Box_Container) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_editor_main_screen", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1706218421)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 editor_interface_get_script_editor :: proc "contextless" (
     self: Editor_Interface,
 ) -> (ret: Script_Editor) {
@@ -327,6 +342,21 @@ editor_interface_get_editor_viewport_3d :: proc "contextless" (
     return
 }
 
+editor_interface_get_editor_main_screen :: proc "contextless" (
+    self: Editor_Interface,
+) -> (ret: V_Box_Container) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_editor_main_screen", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1706218421)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_interface_set_main_screen_editor :: proc "contextless" (
     self: Editor_Interface,
     name_: String,
@@ -342,6 +372,24 @@ editor_interface_set_main_screen_editor :: proc "contextless" (
         &name_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_interface_get_dock_by_name :: proc "contextless" (
+    self: Editor_Interface,
+    name_: String,
+) -> (ret: Editor_Dock) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_dock_by_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2597074523)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 editor_interface_set_distraction_free_mode :: proc "contextless" (

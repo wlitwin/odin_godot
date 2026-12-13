@@ -208,7 +208,7 @@ Build verification does not establish runtime behavior on Linux/Windows.
 Run the following checks on a target host or in CI:
 
 **Linux** (e.g. GitHub Actions `ubuntu-latest`):
-1. Install the matching Godot 4.7.1 **Linux** export templates + editor.
+1. Install the matching Godot 4.8 **Linux** export templates + editor.
 2. `nix build .#dist-cross` (or run `build/build_cross.sh linux` on the Linux host itself,
    where it's a *native* build with no cross needed).
 3. Place the addon in a test project; build the scripts dll; run headless:
@@ -217,7 +217,7 @@ Run the following checks on a target host or in CI:
 4. For an exported game: `godot --headless --export-release "Linux/X11" out/game` then run
    `out/game --headless` and assert the sentinel.
 
-**Windows** (e.g. GitHub Actions `windows-latest`) uses the same procedure: install Godot 4.7.1
+**Windows** (e.g. GitHub Actions `windows-latest`) uses the same procedure: install Godot 4.8
 and the Windows templates, build the scripts dll (natively with `odin -target:windows_amd64`,
 or use the prebuilt cross dll), drop in the addon, and run `godot.exe --headless --path …`.
 

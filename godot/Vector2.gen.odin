@@ -231,6 +231,19 @@ vector2_is_finite :: proc "contextless" (
     __ptr(self, raw_data(args), &ret, len(args))
     return
 }
+vector2_inverse :: proc "contextless" (
+    self: ^Vector2,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("inverse", true)
+        __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Vector2, &_gde_name, 2428350749)
+    }
+    args := []__bindgen_gde.TypePtr {
+    }
+    __ptr(self, raw_data(args), &ret, len(args))
+    return
+}
 vector2_posmod :: proc "contextless" (
     self: ^Vector2,
     mod_: f64,

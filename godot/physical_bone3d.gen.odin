@@ -50,23 +50,6 @@ new_physical_bone3d :: proc "contextless" () -> Physical_Bone3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-physical_bone3d__integrate_forces :: proc "contextless" (
-    self: Physical_Bone3d,
-    state_: Physics_Direct_Body_State3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_integrate_forces", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 420958145)
-    }
-    self := self
-    state_ := state_
-    args := []__bindgen_gde.TypePtr {
-        &state_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 physical_bone3d_apply_central_impulse :: proc "contextless" (
     self: Physical_Bone3d,
     impulse_: Vector3,
@@ -135,6 +118,21 @@ physical_bone3d_get_joint_type :: proc "contextless" (
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = Physical_Bone3d_Joint_Type(__return_storage)
+    return
+}
+
+physical_bone3d_get_joint_rid :: proc "contextless" (
+    self: Physical_Bone3d,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_joint_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2944877500)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
 }
 
@@ -667,6 +665,23 @@ physical_bone3d_is_able_to_sleep :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+physical_bone3d__integrate_forces :: proc "contextless" (
+    self: Physical_Bone3d,
+    state_: Physics_Direct_Body_State3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_integrate_forces", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 420958145)
+    }
+    self := self
+    state_ := state_
+    args := []__bindgen_gde.TypePtr {
+        &state_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

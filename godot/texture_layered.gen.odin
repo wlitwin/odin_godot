@@ -43,124 +43,6 @@ new_texture_layered :: proc "contextless" () -> Texture_Layered {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-texture_layered__get_format :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: Image_Format) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_format", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3847873762)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = Image_Format(__return_storage)
-    return
-}
-
-texture_layered__get_layered_type :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: u32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_layered_type", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = u32(__return_storage)
-    return
-}
-
-texture_layered__get_width :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_width", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-texture_layered__get_height :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_height", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-texture_layered__get_layers :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_layers", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-texture_layered__has_mipmaps :: proc "contextless" (
-    self: Texture_Layered,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_has_mipmaps", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-texture_layered__get_layer_data :: proc "contextless" (
-    self: Texture_Layered,
-    layer_index_: Int,
-) -> (ret: Image) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_layer_data", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3655284255)
-    }
-    self := self
-    layer_index_ := layer_index_
-    args := []__bindgen_gde.TypePtr {
-        &layer_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 texture_layered_get_format :: proc "contextless" (
     self: Texture_Layered,
 ) -> (ret: Image_Format) {
@@ -274,6 +156,124 @@ texture_layered_get_layer_data :: proc "contextless" (
     layer_ := layer_
     args := []__bindgen_gde.TypePtr {
         &layer_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+texture_layered__get_format :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: Image_Format) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_format", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3847873762)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Image_Format(__return_storage)
+    return
+}
+
+texture_layered__get_layered_type :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: u32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_layered_type", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = u32(__return_storage)
+    return
+}
+
+texture_layered__get_width :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_width", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+texture_layered__get_height :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_height", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+texture_layered__get_layers :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_layers", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+texture_layered__has_mipmaps :: proc "contextless" (
+    self: Texture_Layered,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_has_mipmaps", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+texture_layered__get_layer_data :: proc "contextless" (
+    self: Texture_Layered,
+    layer_index_: Int,
+) -> (ret: Image) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_layer_data", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3655284255)
+    }
+    self := self
+    layer_index_ := layer_index_
+    args := []__bindgen_gde.TypePtr {
+        &layer_index_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

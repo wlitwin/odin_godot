@@ -46,35 +46,34 @@
         # self-contained DLL, so build_cross.sh needs its lib dir (-L) at link time.
         crossWindowsLibdirs = "${pkgs.pkgsCross.mingwW64.windows.mcfgthreads}/lib";
 
-        # Toolchain. Godot itself is NOT pinned here: we target 4.7.1 stable to match the
-        # installed /Applications/Godot.app (nixpkgs currently ships 4.5.1), so headless
+        # Toolchain. Godot itself is NOT pinned here: we target 4.8 stable, expected at
+        # /Applications/Godot.app on macOS (nixpkgs ships an older Godot), so headless
         # tests + interface dumps use $GODOT (default below), overridable.
         #
-        # emscripten: Godot 4.7.1 stable's web templates were built with emscripten
-        # 4.0.20 (AUTHORITATIVE — the installed web_dlink template's godot.js does
-        # `allocString("4.0.20")`). This nixpkgs rev ships 5.0.6.
+        # emscripten: Godot 4.8 stable's web templates were built with emscripten 6.0.12
+        # (the installed web_dlink template's godot.js does `allocString("6.0.12")`; 4.7.1
+        # and 4.6.2 used 4.0.20). This nixpkgs rev ships 5.0.6.
         #
-        # RESOLVED (docs/phase-web.md): the FULL extension (core+binding+scripts) links to
-        # an Emscripten SIDE_MODULE and an Odin script VERIFIABLY RUNS in a real browser
-        # against the 4.6.2 (4.0.20-built) engine — built with the dev shell's 5.0.6 AND,
-        # separately, with a manual emsdk 4.0.20 install. So the version match is NOT a
-        # hard requirement here: with `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is
-        # self-contained in the wasm and the dylink format is cross-compatible. The earlier
-        # "must relink under 4.0.20" worry was a red herring; the actual web blocker was a
-        # binding ABI bug (gdext Variant_Type was `enum u64`, must be `enum c.int` to match
-        # the C `int` on wasm's strict call_indirect — now fixed).
+        # A module built with 5.0.6 loads and plays against the 4.8 engine, but it is too
+        # old for a clean shutdown: when a threaded export quits the whole engine the page
+        # hangs, because the engine's main thread waits forever for one of its threads.
+        # Built with 6.0.12 the engine exits cleanly.
+        # `tests/web_memory/run.py OUT --engine-exit --modes threads` shows the difference.
         #
-        # To pin the exact engine version anyway: `EMCC=/path/to/emsdk/.../emcc
-        # bash build/build_web.sh`. An emsdk install (`./emsdk install 4.0.20`) fetches the
-        # matching prebuilt LLVM; a pure-nix emsdk-4.0.20 derivation remains a rabbit hole
-        # (nixpkgs couples emscripten to a bundled LLVM) and is unnecessary given the above.
+        # The full extension (core + binding + scripts) links to an Emscripten SIDE_MODULE.
+        # With `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is self-contained in the wasm and
+        # the dylink format is cross-compatible, which is why another version can play.
+        #
+        # To build with the engine's exact version: `EMCC=/path/to/emsdk/.../emcc
+        # bash build/build_web.sh`. An emsdk install (`./emsdk install 6.0.12`) fetches the
+        # matching prebuilt LLVM.
         toolchain = [ odin ] ++ (with pkgs; [
+          emscripten    # 5.0.6; builds the web SIDE_MODULE (EMCC= to pin 6.0.12)
           ols           # Odin language server — backs editor autocomplete (_complete_code)
           llvm
           lld
           clang
           binutils      # objcopy / ld for native link + symbol steps
-          emscripten    # 5.0.6; produces a browser-loadable SIDE_MODULE (EMCC= to pin 4.0.20)
           gnumake
           cmake         # Isolated pinned Box3D C engine/shim native build
           lz4           # Native reference oracle for Replay’s pure-Odin codec tests
@@ -93,14 +92,14 @@
         # GODOT is exported from shellHook (NOT a mkShell env attr): an env attr would
         # CLOBBER a caller's exported GODOT, breaking the documented `GODOT=… nix develop`
         # override. The shellHook default respects the environment.
-        #   darwin: default to the installed 4.7.1 app bundle.
+        #   darwin: default to the installed app bundle, expected to be 4.8.
         #   linux:  no meaningful default — leave empty and tell the user once.
         godotHook =
           if pkgs.stdenv.isDarwin then ''
             export GODOT="''${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
           '' else ''
             export GODOT="''${GODOT:-}"
-            [ -n "$GODOT" ] || echo "note: set GODOT to a Godot 4.7.1 binary (headless tests + api dumps need it)"
+            [ -n "$GODOT" ] || echo "note: set GODOT to a Godot 4.8 binary (headless tests + api dumps need it)"
           '';
       in
       {
@@ -111,7 +110,7 @@
 
           shellHook = ''
             ${godotHook}
-            echo "odin_godot dev shell  (target: Godot 4.7.1 stable)"
+            echo "odin_godot dev shell  (target: Godot 4.8 stable)"
             echo "  odin:  $(command -v odin)  $(odin version 2>/dev/null | head -1)"
             echo "  emcc:  $(command -v emcc)"
             echo "  godot: $GODOT"

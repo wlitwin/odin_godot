@@ -38,6 +38,116 @@ new_xr_interface_extension :: proc "contextless" () -> Xr_Interface_Extension {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+xr_interface_extension_get_color_texture :: proc "contextless" (
+    self: Xr_Interface_Extension,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_color_texture", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_extension_get_depth_texture :: proc "contextless" (
+    self: Xr_Interface_Extension,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_depth_texture", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_extension_get_velocity_texture :: proc "contextless" (
+    self: Xr_Interface_Extension,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_velocity_texture", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_extension_add_blit :: proc "contextless" (
+    self: Xr_Interface_Extension,
+    render_target_: Rid,
+    src_rect_: Rect2,
+    dst_rect_: Rect2i,
+    use_layer_: Bool,
+    layer_: Int,
+    apply_lens_distortion_: Bool,
+    eye_center_: Vector2,
+    k1_: f64,
+    k2_: f64,
+    upscale_: f64,
+    aspect_ratio_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_blit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 258596971)
+    }
+    self := self
+    render_target_ := render_target_
+    src_rect_ := src_rect_
+    dst_rect_ := dst_rect_
+    use_layer_ := use_layer_
+    layer_ := layer_
+    apply_lens_distortion_ := apply_lens_distortion_
+    eye_center_ := eye_center_
+    k1_ := k1_
+    k2_ := k2_
+    upscale_ := upscale_
+    aspect_ratio_ := aspect_ratio_
+    args := []__bindgen_gde.TypePtr {
+        &render_target_,
+        &src_rect_,
+        &dst_rect_,
+        &use_layer_,
+        &layer_,
+        &apply_lens_distortion_,
+        &eye_center_,
+        &k1_,
+        &k2_,
+        &upscale_,
+        &aspect_ratio_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+xr_interface_extension_get_render_target_texture :: proc "contextless" (
+    self: Xr_Interface_Extension,
+    render_target_: Rid,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_render_target_texture", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 41030802)
+    }
+    self := self
+    render_target_ := render_target_
+    args := []__bindgen_gde.TypePtr {
+        &render_target_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 xr_interface_extension__get_name :: proc "contextless" (
     self: Xr_Interface_Extension,
 ) -> (ret: String_Name) {
@@ -239,6 +349,51 @@ xr_interface_extension__get_camera_transform :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_extension__get_camera_projections :: proc "contextless" (
+    self: Xr_Interface_Extension,
+    tracker_name_: String_Name,
+    aspect_: f64,
+    z_near_: f64,
+    z_far_: f64,
+) -> (ret: Typed_Array(Projection)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_camera_projections", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2969235509)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    aspect_ := aspect_
+    z_near_ := z_near_
+    z_far_ := z_far_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+        &aspect_,
+        &z_near_,
+        &z_far_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_extension__get_camera_offsets :: proc "contextless" (
+    self: Xr_Interface_Extension,
+    tracker_name_: String_Name,
+) -> (ret: Typed_Array(Transform3d)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_camera_offsets", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 689397652)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
@@ -575,116 +730,6 @@ xr_interface_extension__get_velocity_texture :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-xr_interface_extension_get_color_texture :: proc "contextless" (
-    self: Xr_Interface_Extension,
-) -> (ret: Rid) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_color_texture", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-xr_interface_extension_get_depth_texture :: proc "contextless" (
-    self: Xr_Interface_Extension,
-) -> (ret: Rid) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_depth_texture", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-xr_interface_extension_get_velocity_texture :: proc "contextless" (
-    self: Xr_Interface_Extension,
-) -> (ret: Rid) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_velocity_texture", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 529393457)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-xr_interface_extension_add_blit :: proc "contextless" (
-    self: Xr_Interface_Extension,
-    render_target_: Rid,
-    src_rect_: Rect2,
-    dst_rect_: Rect2i,
-    use_layer_: Bool,
-    layer_: Int,
-    apply_lens_distortion_: Bool,
-    eye_center_: Vector2,
-    k1_: f64,
-    k2_: f64,
-    upscale_: f64,
-    aspect_ratio_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_blit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 258596971)
-    }
-    self := self
-    render_target_ := render_target_
-    src_rect_ := src_rect_
-    dst_rect_ := dst_rect_
-    use_layer_ := use_layer_
-    layer_ := layer_
-    apply_lens_distortion_ := apply_lens_distortion_
-    eye_center_ := eye_center_
-    k1_ := k1_
-    k2_ := k2_
-    upscale_ := upscale_
-    aspect_ratio_ := aspect_ratio_
-    args := []__bindgen_gde.TypePtr {
-        &render_target_,
-        &src_rect_,
-        &dst_rect_,
-        &use_layer_,
-        &layer_,
-        &apply_lens_distortion_,
-        &eye_center_,
-        &k1_,
-        &k2_,
-        &upscale_,
-        &aspect_ratio_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-xr_interface_extension_get_render_target_texture :: proc "contextless" (
-    self: Xr_Interface_Extension,
-    render_target_: Rid,
-) -> (ret: Rid) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_render_target_texture", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 41030802)
-    }
-    self := self
-    render_target_ := render_target_
-    args := []__bindgen_gde.TypePtr {
-        &render_target_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

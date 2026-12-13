@@ -111,6 +111,7 @@ Control_Size_Flags :: enum i64 {
     Size_Expand_Fill = 3,
     Size_Shrink_Center = 4,
     Size_Shrink_End = 8,
+    Size_Maximize = 16,
 }
 
 
@@ -144,260 +145,6 @@ new_control :: proc "contextless" () -> Control {
 // Variants, the variadic `extra: ..Variant` are appended, and the returned
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
-
-control__has_point :: proc "contextless" (
-    self: Control,
-    point_: Vector2,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_has_point", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 556197845)
-    }
-    self := self
-    point_ := point_
-    args := []__bindgen_gde.TypePtr {
-        &point_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__structured_text_parser :: proc "contextless" (
-    self: Control,
-    args_: Array,
-    text_: String,
-) -> (ret: Typed_Array(Vector3i)) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_structured_text_parser", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1292548940)
-    }
-    self := self
-    args_ := args_
-    text_ := text_
-    args := []__bindgen_gde.TypePtr {
-        &args_,
-        &text_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_maximum_size :: proc "contextless" (
-    self: Control,
-) -> (ret: Vector2) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_maximum_size", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_minimum_size :: proc "contextless" (
-    self: Control,
-) -> (ret: Vector2) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_minimum_size", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_tooltip :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_tooltip", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3674420000)
-    }
-    self := self
-    at_position_ := at_position_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_tooltip_auto_translate_mode_at :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-) -> (ret: Node_Auto_Translate_Mode) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_tooltip_auto_translate_mode_at", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3257223865)
-    }
-    self := self
-    at_position_ := at_position_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = Node_Auto_Translate_Mode(__return_storage)
-    return
-}
-
-control__get_drag_data :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-) -> (ret: Variant) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_drag_data", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2233896889)
-    }
-    self := self
-    at_position_ := at_position_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__can_drop_data :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-    data_: Variant,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_can_drop_data", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2603004011)
-    }
-    self := self
-    at_position_ := at_position_
-    data_ := data_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-        &data_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__drop_data :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-    data_: Variant,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_drop_data", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3699746064)
-    }
-    self := self
-    at_position_ := at_position_
-    data_ := data_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-        &data_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-control__make_custom_tooltip :: proc "contextless" (
-    self: Control,
-    for_text_: String,
-) -> (ret: Object) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_make_custom_tooltip", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1976279298)
-    }
-    self := self
-    for_text_ := for_text_
-    args := []__bindgen_gde.TypePtr {
-        &for_text_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_cursor_shape :: proc "contextless" (
-    self: Control,
-    at_position_: Vector2,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_cursor_shape", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3820158470)
-    }
-    self := self
-    at_position_ := at_position_
-    args := []__bindgen_gde.TypePtr {
-        &at_position_,
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-control__accessibility_get_contextual_info :: proc "contextless" (
-    self: Control,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_accessibility_get_contextual_info", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__get_accessibility_container_name :: proc "contextless" (
-    self: Control,
-    node_: Node,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_accessibility_container_name", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2174079723)
-    }
-    self := self
-    node_ := node_
-    args := []__bindgen_gde.TypePtr {
-        &node_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-control__gui_input :: proc "contextless" (
-    self: Control,
-    event_: Input_Event,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_gui_input", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3754044979)
-    }
-    self := self
-    event_ := event_
-    args := []__bindgen_gde.TypePtr {
-        &event_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
 
 control_accept_event :: proc "contextless" (
     self: Control,
@@ -1358,6 +1105,23 @@ control_find_valid_focus_neighbor :: proc "contextless" (
     return
 }
 
+control_play_theme_sound :: proc "contextless" (
+    self: Control,
+    stream_: Audio_Stream,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("play_theme_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2210767741)
+    }
+    self := self
+    stream_ := stream_
+    args := []__bindgen_gde.TypePtr {
+        &stream_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 control_set_h_size_flags :: proc "contextless" (
     self: Control,
     flags_: Control_Size_Flags,
@@ -1926,6 +1690,26 @@ control_add_theme_constant_override :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+control_add_theme_sound_override :: proc "contextless" (
+    self: Control,
+    name_: String_Name,
+    audio_: Audio_Stream,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_theme_sound_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3407455952)
+    }
+    self := self
+    name_ := name_
+    audio_ := audio_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &audio_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 control_remove_theme_icon_override :: proc "contextless" (
     self: Control,
     name_: String_Name,
@@ -2018,6 +1802,23 @@ control_remove_theme_constant_override :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("remove_theme_constant_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3304788590)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+control_remove_theme_sound_override :: proc "contextless" (
+    self: Control,
+    name_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("remove_theme_sound_override", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3304788590)
     }
     self := self
@@ -2158,6 +1959,27 @@ control_get_theme_constant :: proc "contextless" (
     return
 }
 
+control_get_theme_sound :: proc "contextless" (
+    self: Control,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Audio_Stream) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_theme_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1579966710)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 control_has_theme_icon_override :: proc "contextless" (
     self: Control,
     name_: String_Name,
@@ -2255,6 +2077,24 @@ control_has_theme_constant_override :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("has_theme_constant_override", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control_has_theme_sound_override :: proc "contextless" (
+    self: Control,
+    name_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_theme_sound_override", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
     }
     self := self
@@ -2379,6 +2219,27 @@ control_has_theme_constant :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("has_theme_constant", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 866386512)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control_has_theme_sound :: proc "contextless" (
+    self: Control,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_theme_sound", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 866386512)
     }
     self := self
@@ -3474,6 +3335,260 @@ control_is_localizing_numeral_system :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+control__has_point :: proc "contextless" (
+    self: Control,
+    point_: Vector2,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_has_point", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 556197845)
+    }
+    self := self
+    point_ := point_
+    args := []__bindgen_gde.TypePtr {
+        &point_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__structured_text_parser :: proc "contextless" (
+    self: Control,
+    args_: Array,
+    text_: String,
+) -> (ret: Typed_Array(Vector3i)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_structured_text_parser", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1292548940)
+    }
+    self := self
+    args_ := args_
+    text_ := text_
+    args := []__bindgen_gde.TypePtr {
+        &args_,
+        &text_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_maximum_size :: proc "contextless" (
+    self: Control,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_maximum_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_minimum_size :: proc "contextless" (
+    self: Control,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_minimum_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_tooltip :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_tooltip", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3674420000)
+    }
+    self := self
+    at_position_ := at_position_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_tooltip_auto_translate_mode_at :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+) -> (ret: Node_Auto_Translate_Mode) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_tooltip_auto_translate_mode_at", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3257223865)
+    }
+    self := self
+    at_position_ := at_position_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Node_Auto_Translate_Mode(__return_storage)
+    return
+}
+
+control__get_drag_data :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_drag_data", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2233896889)
+    }
+    self := self
+    at_position_ := at_position_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__can_drop_data :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+    data_: Variant,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_can_drop_data", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2603004011)
+    }
+    self := self
+    at_position_ := at_position_
+    data_ := data_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+        &data_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__drop_data :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+    data_: Variant,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_drop_data", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3699746064)
+    }
+    self := self
+    at_position_ := at_position_
+    data_ := data_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+        &data_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+control__make_custom_tooltip :: proc "contextless" (
+    self: Control,
+    for_text_: String,
+) -> (ret: Object) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_make_custom_tooltip", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1976279298)
+    }
+    self := self
+    for_text_ := for_text_
+    args := []__bindgen_gde.TypePtr {
+        &for_text_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_cursor_shape :: proc "contextless" (
+    self: Control,
+    at_position_: Vector2,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_cursor_shape", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3820158470)
+    }
+    self := self
+    at_position_ := at_position_
+    args := []__bindgen_gde.TypePtr {
+        &at_position_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+control__accessibility_get_contextual_info :: proc "contextless" (
+    self: Control,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_accessibility_get_contextual_info", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__get_accessibility_container_name :: proc "contextless" (
+    self: Control,
+    node_: Node,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_accessibility_container_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2174079723)
+    }
+    self := self
+    node_ := node_
+    args := []__bindgen_gde.TypePtr {
+        &node_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+control__gui_input :: proc "contextless" (
+    self: Control,
+    event_: Input_Event,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_gui_input", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3754044979)
+    }
+    self := self
+    event_ := event_
+    args := []__bindgen_gde.TypePtr {
+        &event_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

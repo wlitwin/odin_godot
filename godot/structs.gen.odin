@@ -25,6 +25,7 @@ Glyph :: struct {
     font_rid: Rid,
     font_size: Int,
     index: i32,
+    span_index: Int,
 }
 
 Object_Id :: struct {

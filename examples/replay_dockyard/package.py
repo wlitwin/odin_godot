@@ -152,7 +152,7 @@ Open http://127.0.0.1:8080/index.html?service=ENCODED_COMPATIBLE_WSS_URL&relay=1
 Configure and run the separate compatible Replay Room service and TURN relay.
 For public hosting, use HTTPS/WSS and the headers in operator/Caddyfile.
 
-Native (when included): requires Godot4.7.1 on macOS ARM64, bundle floor14.0.
+Native (when included): requires Godot4.8 on macOS ARM64, bundle floor14.0.
 python3 native-macos-arm64/launch.py host --project native-macos-arm64 --godot GODOT_BIN
 python3 native-macos-arm64/launch.py join --project native-macos-arm64 --godot GODOT_BIN
 This is a frozen SDK project with its runtime import cache, not a signed app
@@ -178,7 +178,7 @@ from the source repository. Do not publish this review package as qualified.
         if record.get('custom_web_template'):
             (staging/'reproduce/README.txt').write_text('''The template record retains original build paths as provenance.
 To reproduce the ZIP in a new directory, use the exact installed official
-Godot 4.7.1 web_dlink_release.zip with its recorded SHA256:
+Godot 4.8 web_dlink_release.zip with its recorded SHA256:
 
 python3 reproduce/web_rtc_template.py derive --source /PATH/web_dlink_release.zip --out /NEW/OUTPUT/DIRECTORY
 

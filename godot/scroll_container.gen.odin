@@ -17,6 +17,12 @@ Scroll_Container_Scroll_Hint_Mode :: enum int {
     Scroll_Hint_Mode_All = 1,
     Scroll_Hint_Mode_Top_And_Left = 2,
     Scroll_Hint_Mode_Bottom_And_Right = 3,
+    Scroll_Hint_Mode_Top_And_Bottom = 4,
+    Scroll_Hint_Mode_Left_And_Right = 5,
+    Scroll_Hint_Mode_Top = 6,
+    Scroll_Hint_Mode_Bottom = 7,
+    Scroll_Hint_Mode_Left = 8,
+    Scroll_Hint_Mode_Right = 9,
 }
 
 

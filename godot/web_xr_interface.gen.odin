@@ -219,6 +219,38 @@ web_xr_interface_get_requested_reference_space_types :: proc "contextless" (
     return
 }
 
+web_xr_interface_set_disable_webxr_layers :: proc "contextless" (
+    self: Web_Xr_Interface,
+    disable_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_disable_webxr_layers", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    disable_ := disable_
+    args := []__bindgen_gde.TypePtr {
+        &disable_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+web_xr_interface_get_disable_webxr_layers :: proc "contextless" (
+    self: Web_Xr_Interface,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_disable_webxr_layers", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 web_xr_interface_is_input_source_active :: proc "contextless" (
     self: Web_Xr_Interface,
     input_source_id_: Int,

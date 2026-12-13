@@ -76,6 +76,38 @@ retarget_modifier3d_get_profile :: proc "contextless" (
     return
 }
 
+retarget_modifier3d_set_copy_bone_skin_scale :: proc "contextless" (
+    self: Retarget_Modifier3d,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_copy_bone_skin_scale", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+retarget_modifier3d_is_copying_bone_skin_scale :: proc "contextless" (
+    self: Retarget_Modifier3d,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_copying_bone_skin_scale", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 retarget_modifier3d_set_use_global_pose :: proc "contextless" (
     self: Retarget_Modifier3d,
     use_global_pose_: Bool,
@@ -240,6 +272,9 @@ retarget_modifier3d_is_scale_enabled :: proc "contextless" (
 
 
 // properties
+retarget_modifier3d_get_copy_bone_skin_scale :: proc "contextless" (self: Retarget_Modifier3d) -> Bool {
+    return retarget_modifier3d_is_copying_bone_skin_scale(self)
+}
 retarget_modifier3d_get_use_global_pose :: proc "contextless" (self: Retarget_Modifier3d) -> Bool {
     return retarget_modifier3d_is_using_global_pose(self)
 }

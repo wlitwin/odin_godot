@@ -37,6 +37,7 @@ Xr_Interface_Vrs_Texture_Format :: enum int {
     Xr_Vrs_Texture_Format_Unified = 0,
     Xr_Vrs_Texture_Format_Fragment_Shading_Rate = 1,
     Xr_Vrs_Texture_Format_Fragment_Density_Map = 2,
+    Xr_Vrs_Texture_Format_Rasterization_Rate_Map = 3,
 }
 
 
@@ -450,6 +451,51 @@ xr_interface_stop_passthrough :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+xr_interface_get_camera_projections :: proc "contextless" (
+    self: Xr_Interface,
+    tracker_name_: String_Name,
+    aspect_: f64,
+    near_: f64,
+    far_: f64,
+) -> (ret: Typed_Array(Projection)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_camera_projections", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2969235509)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    aspect_ := aspect_
+    near_ := near_
+    far_ := far_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+        &aspect_,
+        &near_,
+        &far_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_interface_get_camera_offsets :: proc "contextless" (
+    self: Xr_Interface,
+    tracker_name_: String_Name,
+) -> (ret: Typed_Array(Transform3d)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_camera_offsets", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 689397652)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 xr_interface_get_transform_for_view :: proc "contextless" (

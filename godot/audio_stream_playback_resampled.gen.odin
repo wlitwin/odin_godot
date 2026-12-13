@@ -38,6 +38,20 @@ new_audio_stream_playback_resampled :: proc "contextless" () -> Audio_Stream_Pla
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+audio_stream_playback_resampled_begin_resample :: proc "contextless" (
+    self: Audio_Stream_Playback_Resampled,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("begin_resample", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 audio_stream_playback_resampled__mix_resampled :: proc "contextless" (
     self: Audio_Stream_Playback_Resampled,
     dst_buffer_: ^Audio_Frame,
@@ -74,20 +88,6 @@ audio_stream_playback_resampled__get_stream_sampling_rate :: proc "contextless" 
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
-}
-
-audio_stream_playback_resampled_begin_resample :: proc "contextless" (
-    self: Audio_Stream_Playback_Resampled,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("begin_resample", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

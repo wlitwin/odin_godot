@@ -25,6 +25,14 @@ Open_Xr_Spatial_Entity_Extension_Component_Type :: enum int {
     Component_Type_Anchor = 1000762000,
     Component_Type_Persistence = 1000763000,
 }
+Open_Xr_Spatial_Entity_Extension_Tracking_State :: enum int {
+    Tracking_Unsupported_Capability = -3,
+    Tracking_No_Permission = -2,
+    Tracking_Setup_Failed = -1,
+    Tracking_Not_Active = 0,
+    Tracking_Setting_Up = 1,
+    Tracking_Enabled = 2,
+}
 
 
 
@@ -103,20 +111,23 @@ open_xr_spatial_entity_extension_create_spatial_context :: proc "contextless" (
     capability_configurations_: Typed_Array(Open_Xr_Spatial_Capability_Configuration_Base_Header),
     next_: Open_Xr_Structure_Base,
     user_callback_: Callable,
+    failed_callback_: Callable,
 ) -> (ret: Open_Xr_Future_Result) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("create_spatial_context", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1874506473)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1586751596)
     }
     self := self
     capability_configurations_ := capability_configurations_
     next_ := next_
     user_callback_ := user_callback_
+    failed_callback_ := failed_callback_
     args := []__bindgen_gde.TypePtr {
         &capability_configurations_,
         &next_,
         &user_callback_,
+        &failed_callback_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

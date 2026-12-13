@@ -124,9 +124,9 @@ configure them once:
 1. **Install the Emscripten SDK** from <https://emscripten.org/docs/getting_started/downloads.html>:
    ```sh
    git clone https://github.com/emscripten-core/emsdk && cd emsdk
-   ./emsdk install 4.0.20 && ./emsdk activate 4.0.20
+   ./emsdk install 6.0.12 && ./emsdk activate 6.0.12
    ```
-   Use 4.0.20 to match the dylink/longjmp ABI of Godot 4.7's web templates.
+   Use 6.0.12 to match the dylink/longjmp ABI of Godot 4.8's web templates.
    The Web caveats below describe verification with another emcc version.
 
 2. **Build once from the toolchain shell.** Successful builds remember tool paths
@@ -208,7 +208,7 @@ Use the same two headers in deployment. On itch.io, enable
 
 ### Web caveats
 
-- **Engine shutdown:** on the tested Godot 4.7.1 single-threaded Web runtime,
+- **Engine shutdown:** on the tested Godot 4.8 single-threaded Web runtime,
   quitting the entire engine after audio playback reports a
   `WorkerThreadPool::Group` allocator diagnostic even in a plain GDScript project.
   Scene/audio retirement and normal browser play/save/reload are separate checks;
@@ -220,10 +220,12 @@ Use the same two headers in deployment. On itch.io, enable
   memory is used with the engine).
 - **Native debugging isn't available**: debug with `gd.print`, which prints to the JS console
   and browser devtools.
-- **Emscripten version:** Godot 4.7.1's web templates were built with emscripten **4.0.20**;
-  the module runs with the dev shell's **5.0.6** too (`-sSUPPORT_LONGJMP=wasm` keeps the
-  longjmp ABI self-contained and the dylink format is cross-compatible). To pin the exact
-  version anyway: `EMCC=/path/to/emsdk/.../emcc bash build/build_web.sh`.
+- **Emscripten version:** Godot 4.8's web templates were built with emscripten **6.0.12**;
+  the module also loads and plays when built with the dev shell's **5.0.6**
+  (`-sSUPPORT_LONGJMP=wasm` keeps the longjmp ABI self-contained and the dylink format is
+  cross-compatible). That version is too old for a clean shutdown, though: a threaded
+  export built with it hangs the page when the whole engine quits. To build with the
+  exact version: `EMCC=/path/to/emsdk/.../emcc bash build/build_web.sh`.
 
 ## Check the exported game
 

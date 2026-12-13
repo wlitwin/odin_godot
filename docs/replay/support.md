@@ -22,7 +22,7 @@ native Box3D dependency. Complete native physics uses `replay/physics` and the
 optional `replay/godot/physics` checkpoint presentation reader, with the matching
 [backend setup](../box3d/building.md).
 
-The main Godot runtime coverage is macOS arm64 with Godot 4.7.1 and Chrome.
+The main Godot runtime coverage is macOS arm64 with Godot 4.8 and Chrome.
 Standalone WASM and translated x86 binaries have focused coverage; independent
 Linux/Windows hardware and other browser engines need deployment validation.
 

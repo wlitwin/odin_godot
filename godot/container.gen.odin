@@ -40,36 +40,6 @@ new_container :: proc "contextless" () -> Container {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-container__get_allowed_size_flags_horizontal :: proc "contextless" (
-    self: Container,
-) -> (ret: Packed_Int32_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_allowed_size_flags_horizontal", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-container__get_allowed_size_flags_vertical :: proc "contextless" (
-    self: Container,
-) -> (ret: Packed_Int32_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_allowed_size_flags_vertical", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 container_queue_sort :: proc "contextless" (
     self: Container,
 ) {
@@ -128,6 +98,36 @@ container_is_accessibility_region :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("is_accessibility_region", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+container__get_allowed_size_flags_horizontal :: proc "contextless" (
+    self: Container,
+) -> (ret: Packed_Int32_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_allowed_size_flags_horizontal", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+container__get_allowed_size_flags_vertical :: proc "contextless" (
+    self: Container,
+) -> (ret: Packed_Int32_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_allowed_size_flags_vertical", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
     }
     self := self
     args := []__bindgen_gde.TypePtr {

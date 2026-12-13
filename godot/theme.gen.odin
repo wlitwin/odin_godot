@@ -11,7 +11,8 @@ Theme_Data_Type :: enum int {
     Data_Type_Font_Size = 3,
     Data_Type_Icon = 4,
     Data_Type_Stylebox = 5,
-    Data_Type_Max = 6,
+    Data_Type_Sound = 6,
+    Data_Type_Max = 7,
 }
 
 
@@ -888,6 +889,147 @@ theme_get_constant_type_list :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_constant_type_list", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+theme_set_sound :: proc "contextless" (
+    self: Theme,
+    name_: String_Name,
+    theme_type_: String_Name,
+    sound_: Audio_Stream,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2577918927)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    sound_ := sound_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+        &sound_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+theme_get_sound :: proc "contextless" (
+    self: Theme,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Audio_Stream) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1175136407)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+theme_has_sound :: proc "contextless" (
+    self: Theme,
+    name_: String_Name,
+    theme_type_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 471820014)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+theme_rename_sound :: proc "contextless" (
+    self: Theme,
+    old_name_: String_Name,
+    name_: String_Name,
+    theme_type_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("rename_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 642128662)
+    }
+    self := self
+    old_name_ := old_name_
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &old_name_,
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+theme_clear_sound :: proc "contextless" (
+    self: Theme,
+    name_: String_Name,
+    theme_type_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("clear_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3740211285)
+    }
+    self := self
+    name_ := name_
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+theme_get_sound_list :: proc "contextless" (
+    self: Theme,
+    theme_type_: String,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_sound_list", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4291131558)
+    }
+    self := self
+    theme_type_ := theme_type_
+    args := []__bindgen_gde.TypePtr {
+        &theme_type_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+theme_get_sound_type_list :: proc "contextless" (
+    self: Theme,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_sound_type_list", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
     }
     self := self

@@ -678,6 +678,23 @@ soft_body3d_is_point_pinned :: proc "contextless" (
     return
 }
 
+soft_body3d_get_point_count :: proc "contextless" (
+    self: Soft_Body3d,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_point_count", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 soft_body3d_set_ray_pickable :: proc "contextless" (
     self: Soft_Body3d,
     ray_pickable_: Bool,

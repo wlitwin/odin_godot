@@ -38,32 +38,6 @@ new_graph_node :: proc "contextless" () -> Graph_Node {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-graph_node__draw_port :: proc "contextless" (
-    self: Graph_Node,
-    slot_index_: Int,
-    position_: Vector2i,
-    left_: Bool,
-    color_: Color,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_draw_port", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 93366828)
-    }
-    self := self
-    slot_index_ := slot_index_
-    position_ := position_
-    left_ := left_
-    color_ := color_
-    args := []__bindgen_gde.TypePtr {
-        &slot_index_,
-        &position_,
-        &left_,
-        &color_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 graph_node_set_title :: proc "contextless" (
     self: Graph_Node,
     title_: String,
@@ -858,6 +832,32 @@ graph_node_get_output_port_slot :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = i32(__return_storage)
     return
+}
+
+graph_node__draw_port :: proc "contextless" (
+    self: Graph_Node,
+    slot_index_: Int,
+    position_: Vector2i,
+    left_: Bool,
+    color_: Color,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_draw_port", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 93366828)
+    }
+    self := self
+    slot_index_ := slot_index_
+    position_ := position_
+    left_ := left_
+    color_ := color_
+    args := []__bindgen_gde.TypePtr {
+        &slot_index_,
+        &position_,
+        &left_,
+        &color_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

@@ -7,10 +7,10 @@ let
   # Same engine version as the validated client; this daemon runs no gameplay.
   godot = stdenvNoCC.mkDerivation {
     pname = "godot-room-runtime";
-    version = "4.7.1";
+    version = "4.8";
     src = fetchurl {
-      url = "https://github.com/godotengine/godot-builds/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.arm64.zip";
-      sha256 = "8f527179cd4ae58b402fa265fe817dc505e5b6b14574f309efe57113be562ac1";
+      url = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip";
+      sha256 = "0d9b5588338eec74d190e0b48f2c5667a67dbfc6571be2ef1372a1363fdda8eb";
     };
     nativeBuildInputs = [ unzip autoPatchelfHook ];
     buildInputs = [ stdenv.cc.cc.lib zlib libGL libxkbcommon alsa-lib
@@ -25,11 +25,11 @@ let
     installPhase = ''
       mkdir -p unpacked $out/bin
       unzip -q "$src" -d unpacked
-      install -m755 unpacked/Godot_v4.7.1-stable_linux.arm64 $out/bin/godot
+      install -m755 unpacked/Godot_v4.8-stable_linux.arm64 $out/bin/godot
     '';
     doInstallCheck = true;
     installCheckPhase = ''
-      $out/bin/godot --headless --version | grep '^4\.7\.1\.stable'
+      $out/bin/godot --headless --version | grep '^4\.8\.stable'
     '';
     meta = { license = lib.licenses.mit; platforms = [ "aarch64-linux" ]; };
   };

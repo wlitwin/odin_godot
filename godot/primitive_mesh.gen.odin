@@ -38,21 +38,6 @@ new_primitive_mesh :: proc "contextless" () -> Primitive_Mesh {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-primitive_mesh__create_mesh_array :: proc "contextless" (
-    self: Primitive_Mesh,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_create_mesh_array", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3995934104)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 primitive_mesh_set_material :: proc "contextless" (
     self: Primitive_Mesh,
     material_: Material,
@@ -240,6 +225,21 @@ primitive_mesh_request_update :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+primitive_mesh__create_mesh_array :: proc "contextless" (
+    self: Primitive_Mesh,
+) -> (ret: Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_create_mesh_array", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3995934104)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 

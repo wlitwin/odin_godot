@@ -38,41 +38,6 @@ new_editor_resource_picker :: proc "contextless" () -> Editor_Resource_Picker {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-editor_resource_picker__set_create_options :: proc "contextless" (
-    self: Editor_Resource_Picker,
-    menu_node_: Object,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_create_options", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3975164845)
-    }
-    self := self
-    menu_node_ := menu_node_
-    args := []__bindgen_gde.TypePtr {
-        &menu_node_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_resource_picker__handle_menu_selected :: proc "contextless" (
-    self: Editor_Resource_Picker,
-    id_: Int,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_handle_menu_selected", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3067735520)
-    }
-    self := self
-    id_ := id_
-    args := []__bindgen_gde.TypePtr {
-        &id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 editor_resource_picker_set_base_type :: proc "contextless" (
     self: Editor_Resource_Picker,
     base_type_: String,
@@ -228,6 +193,41 @@ editor_resource_picker_is_editable :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_resource_picker__set_create_options :: proc "contextless" (
+    self: Editor_Resource_Picker,
+    menu_node_: Object,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_create_options", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3975164845)
+    }
+    self := self
+    menu_node_ := menu_node_
+    args := []__bindgen_gde.TypePtr {
+        &menu_node_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_resource_picker__handle_menu_selected :: proc "contextless" (
+    self: Editor_Resource_Picker,
+    id_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_handle_menu_selected", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3067735520)
+    }
+    self := self
+    id_ := id_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

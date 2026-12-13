@@ -14,7 +14,7 @@ root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('out', type=Path)
 parser.add_argument('--modes', nargs='+', choices=['single', 'threads'], default=['single', 'threads'])
-parser.add_argument('--engine-exit', action='store_true', help='Strict engine shutdown diagnostic; currently unqualified on Godot4.7.1 single-threaded Web')
+parser.add_argument('--engine-exit', action='store_true', help='Strict engine shutdown diagnostic; currently unqualified on Godot4.8 single-threaded Web')
 args = parser.parse_args()
 work = args.out.resolve()
 work.mkdir(parents=True, exist_ok=False)

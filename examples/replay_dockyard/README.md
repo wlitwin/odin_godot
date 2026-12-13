@@ -33,7 +33,7 @@ checks pass; the public spectator terminal audit remains unresolved. The publish
 
 ## Run a prepared candidate
 
-Use Godot 4.7.1. The included Native SDK project is macOS ARM64, requiring at least
+Use Godot 4.8. The included Native SDK project is macOS ARM64, requiring at least
 macOS 14.0. It is not a signed app or universal SDK. From the candidate directory,
 open separate terminals:
 
@@ -141,7 +141,7 @@ For Web, build the SIMD archive and use its printed absolute path:
 ```sh
 bash build/build_box3d.sh WebSIMD /tmp/dockyard-web
 python3 build/web_rtc_template.py derive \
-  --source "$HOME/Library/Application Support/Godot/export_templates/4.7.1.stable/web_dlink_release.zip" \
+  --source "$HOME/Library/Application Support/Godot/export_templates/4.8.stable/web_dlink_release.zip" \
   --out /tmp/dockyard-rtc-template
 REPLAY_SQLITE_LIBRARY="$(pkg-config --variable=libdir sqlite3)/libsqlite3.a" \
 BINARYEN_CORES=1 python3 -B tests/box3d_web/replay/export.py \

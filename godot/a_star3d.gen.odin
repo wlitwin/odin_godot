@@ -38,69 +38,6 @@ new_a_star3d :: proc "contextless" () -> A_Star3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-a_star3d__filter_neighbor :: proc "contextless" (
-    self: A_Star3d,
-    from_id_: Int,
-    neighbor_id_: Int,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_filter_neighbor", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2522259332)
-    }
-    self := self
-    from_id_ := from_id_
-    neighbor_id_ := neighbor_id_
-    args := []__bindgen_gde.TypePtr {
-        &from_id_,
-        &neighbor_id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-a_star3d__estimate_cost :: proc "contextless" (
-    self: A_Star3d,
-    from_id_: Int,
-    end_id_: Int,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_estimate_cost", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3085491603)
-    }
-    self := self
-    from_id_ := from_id_
-    end_id_ := end_id_
-    args := []__bindgen_gde.TypePtr {
-        &from_id_,
-        &end_id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-a_star3d__compute_cost :: proc "contextless" (
-    self: A_Star3d,
-    from_id_: Int,
-    to_id_: Int,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_compute_cost", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3085491603)
-    }
-    self := self
-    from_id_ := from_id_
-    to_id_ := to_id_
-    args := []__bindgen_gde.TypePtr {
-        &from_id_,
-        &to_id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 a_star3d_get_available_point_id :: proc "contextless" (
     self: A_Star3d,
 ) -> (ret: i64) {
@@ -566,6 +503,69 @@ a_star3d_get_id_path :: proc "contextless" (
         &from_id_,
         &to_id_,
         &allow_partial_path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+a_star3d__filter_neighbor :: proc "contextless" (
+    self: A_Star3d,
+    from_id_: Int,
+    neighbor_id_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_filter_neighbor", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2522259332)
+    }
+    self := self
+    from_id_ := from_id_
+    neighbor_id_ := neighbor_id_
+    args := []__bindgen_gde.TypePtr {
+        &from_id_,
+        &neighbor_id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+a_star3d__estimate_cost :: proc "contextless" (
+    self: A_Star3d,
+    from_id_: Int,
+    end_id_: Int,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_estimate_cost", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3085491603)
+    }
+    self := self
+    from_id_ := from_id_
+    end_id_ := end_id_
+    args := []__bindgen_gde.TypePtr {
+        &from_id_,
+        &end_id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+a_star3d__compute_cost :: proc "contextless" (
+    self: A_Star3d,
+    from_id_: Int,
+    to_id_: Int,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_compute_cost", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3085491603)
+    }
+    self := self
+    from_id_ := from_id_
+    to_id_ := to_id_
+    args := []__bindgen_gde.TypePtr {
+        &from_id_,
+        &to_id_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

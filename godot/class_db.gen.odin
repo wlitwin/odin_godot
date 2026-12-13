@@ -687,6 +687,24 @@ class_db_is_class_enabled :: proc "contextless" (
     return
 }
 
+class_db_is_class_exposed :: proc "contextless" (
+    self: Class_Db,
+    class_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_class_exposed", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
+    }
+    self := self
+    class_ := class_
+    args := []__bindgen_gde.TypePtr {
+        &class_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 

@@ -361,6 +361,21 @@ script_language_extension__has_named_classes :: proc "contextless" (
     return
 }
 
+script_language_extension__get_recognized_extensions :: proc "contextless" (
+    self: Script_Language_Extension,
+) -> (ret: Packed_String_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_recognized_extensions", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 script_language_extension__supports_builtin_mode :: proc "contextless" (
     self: Script_Language_Extension,
 ) -> (ret: Bool) {
@@ -955,21 +970,6 @@ script_language_extension__reload_tool_script :: proc "contextless" (
         &soft_reload_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-script_language_extension__get_recognized_extensions :: proc "contextless" (
-    self: Script_Language_Extension,
-) -> (ret: Packed_String_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_recognized_extensions", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1139954409)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
 }
 
 script_language_extension__get_public_functions :: proc "contextless" (

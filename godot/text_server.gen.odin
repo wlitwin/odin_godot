@@ -224,6 +224,21 @@ text_server_get_name :: proc "contextless" (
     return
 }
 
+text_server_get_short_name :: proc "contextless" (
+    self: Text_Server,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_short_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 text_server_get_features :: proc "contextless" (
     self: Text_Server,
 ) -> (ret: i64) {

@@ -21,7 +21,7 @@ def build(project, name, box3d):
     env = dict(os.environ, ODIN_GODOT_ROOT=str(ROOT), BINARYEN_CORES="1")
     godot = env.get("GODOT") or shutil.which("godot")
     if not godot:
-        raise SystemExit("Set GODOT to Godot 4.7.1.")
+        raise SystemExit("Set GODOT to Godot 4.8.")
     if box3d:
         native_target = "macos" if platform.system()=="Darwin" else "linux"
         remembered = project / ".godot/odin_godot/toolchain" / ("box3d_native_"+native_target)
@@ -39,9 +39,13 @@ def build(project, name, box3d):
         env.pop("BOX3D_WEB_ARCHIVE",None)
         env.pop("BOX3D_NATIVE_LIBRARY",None)
     record=cache/"rtc-template/template-record.json"
+    if record.is_file():
+        # A record made from another Godot version's template no longer verifies.
+        try: rtc.verify(record)
+        except (ValueError,KeyError,OSError): shutil.rmtree(record.parent)
     if not record.is_file():
         data = Path.home()/"Library/Application Support" if platform.system()=="Darwin" else Path(os.getenv("XDG_DATA_HOME",Path.home()/".local/share"))
-        source=Path(os.getenv("GODOT_WEB_TEMPLATE",data/("Godot" if platform.system()=="Darwin" else "godot")/"export_templates/4.7.1.stable/web_dlink_release.zip"))
+        source=Path(os.getenv("GODOT_WEB_TEMPLATE",data/("Godot" if platform.system()=="Darwin" else "godot")/"export_templates/4.8.stable/web_dlink_release.zip"))
         rtc.derive(source,record.parent)
     with tempfile.TemporaryDirectory(prefix="itch-",dir=cache) as tmp:
         stage=Path(tmp)/"project"

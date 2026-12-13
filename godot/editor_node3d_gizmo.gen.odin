@@ -38,6 +38,270 @@ new_editor_node3d_gizmo :: proc "contextless" () -> Editor_Node3d_Gizmo {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_node3d_gizmo_add_lines :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    lines_: Packed_Vector3_Array,
+    material_: Material,
+    billboard_: Bool,
+    modulate_: Color,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_lines", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2910971437)
+    }
+    self := self
+    lines_ := lines_
+    material_ := material_
+    billboard_ := billboard_
+    modulate_ := modulate_
+    args := []__bindgen_gde.TypePtr {
+        &lines_,
+        &material_,
+        &billboard_,
+        &modulate_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_add_mesh :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    mesh_: Mesh,
+    material_: Material,
+    transform_: Transform3d,
+    skeleton_: Skin_Reference,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_mesh", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1579955111)
+    }
+    self := self
+    mesh_ := mesh_
+    material_ := material_
+    transform_ := transform_
+    skeleton_ := skeleton_
+    args := []__bindgen_gde.TypePtr {
+        &mesh_,
+        &material_,
+        &transform_,
+        &skeleton_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_add_collision_segments :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    segments_: Packed_Vector3_Array,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_collision_segments", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 334873810)
+    }
+    self := self
+    segments_ := segments_
+    args := []__bindgen_gde.TypePtr {
+        &segments_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_add_collision_triangles :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    triangles_: Triangle_Mesh,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_collision_triangles", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 54901064)
+    }
+    self := self
+    triangles_ := triangles_
+    args := []__bindgen_gde.TypePtr {
+        &triangles_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_add_unscaled_billboard :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    material_: Material,
+    default_scale_: f64,
+    modulate_: Color,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_unscaled_billboard", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 520007164)
+    }
+    self := self
+    material_ := material_
+    default_scale_ := default_scale_
+    modulate_ := modulate_
+    args := []__bindgen_gde.TypePtr {
+        &material_,
+        &default_scale_,
+        &modulate_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_add_handles :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    handles_: Packed_Vector3_Array,
+    material_: Material,
+    ids_: Packed_Int32_Array,
+    billboard_: Bool,
+    secondary_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_handles", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2254560097)
+    }
+    self := self
+    handles_ := handles_
+    material_ := material_
+    ids_ := ids_
+    billboard_ := billboard_
+    secondary_ := secondary_
+    args := []__bindgen_gde.TypePtr {
+        &handles_,
+        &material_,
+        &ids_,
+        &billboard_,
+        &secondary_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_set_node_3d :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    node_: Node,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_node_3d", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1078189570)
+    }
+    self := self
+    node_ := node_
+    args := []__bindgen_gde.TypePtr {
+        &node_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_get_node_3d :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+) -> (ret: Node3d) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_node_3d", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 151077316)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_node3d_gizmo_get_plugin :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+) -> (ret: Editor_Node3d_Gizmo_Plugin) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_plugin", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4250544552)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_node3d_gizmo_clear :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("clear", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_set_hidden :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    hidden_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_hidden", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    hidden_ := hidden_
+    args := []__bindgen_gde.TypePtr {
+        &hidden_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_node3d_gizmo_is_subgizmo_selected :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+    id_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_subgizmo_selected", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
+    }
+    self := self
+    id_ := id_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_node3d_gizmo_get_subgizmo_selection :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+) -> (ret: Packed_Int32_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_subgizmo_selection", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_node3d_gizmo_is_selected :: proc "contextless" (
+    self: Editor_Node3d_Gizmo,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_selected", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_node3d_gizmo__redraw :: proc "contextless" (
     self: Editor_Node3d_Gizmo,
 ) {
@@ -290,255 +554,6 @@ editor_node3d_gizmo__commit_subgizmos :: proc "contextless" (
         &cancel_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_lines :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    lines_: Packed_Vector3_Array,
-    material_: Material,
-    billboard_: Bool,
-    modulate_: Color,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_lines", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2910971437)
-    }
-    self := self
-    lines_ := lines_
-    material_ := material_
-    billboard_ := billboard_
-    modulate_ := modulate_
-    args := []__bindgen_gde.TypePtr {
-        &lines_,
-        &material_,
-        &billboard_,
-        &modulate_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_mesh :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    mesh_: Mesh,
-    material_: Material,
-    transform_: Transform3d,
-    skeleton_: Skin_Reference,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_mesh", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1579955111)
-    }
-    self := self
-    mesh_ := mesh_
-    material_ := material_
-    transform_ := transform_
-    skeleton_ := skeleton_
-    args := []__bindgen_gde.TypePtr {
-        &mesh_,
-        &material_,
-        &transform_,
-        &skeleton_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_collision_segments :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    segments_: Packed_Vector3_Array,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_collision_segments", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 334873810)
-    }
-    self := self
-    segments_ := segments_
-    args := []__bindgen_gde.TypePtr {
-        &segments_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_collision_triangles :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    triangles_: Triangle_Mesh,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_collision_triangles", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 54901064)
-    }
-    self := self
-    triangles_ := triangles_
-    args := []__bindgen_gde.TypePtr {
-        &triangles_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_unscaled_billboard :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    material_: Material,
-    default_scale_: f64,
-    modulate_: Color,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_unscaled_billboard", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 520007164)
-    }
-    self := self
-    material_ := material_
-    default_scale_ := default_scale_
-    modulate_ := modulate_
-    args := []__bindgen_gde.TypePtr {
-        &material_,
-        &default_scale_,
-        &modulate_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_add_handles :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    handles_: Packed_Vector3_Array,
-    material_: Material,
-    ids_: Packed_Int32_Array,
-    billboard_: Bool,
-    secondary_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_handles", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2254560097)
-    }
-    self := self
-    handles_ := handles_
-    material_ := material_
-    ids_ := ids_
-    billboard_ := billboard_
-    secondary_ := secondary_
-    args := []__bindgen_gde.TypePtr {
-        &handles_,
-        &material_,
-        &ids_,
-        &billboard_,
-        &secondary_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_set_node_3d :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    node_: Node,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_node_3d", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1078189570)
-    }
-    self := self
-    node_ := node_
-    args := []__bindgen_gde.TypePtr {
-        &node_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_get_node_3d :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-) -> (ret: Node3d) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_node_3d", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 151077316)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_node3d_gizmo_get_plugin :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-) -> (ret: Editor_Node3d_Gizmo_Plugin) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_plugin", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4250544552)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_node3d_gizmo_clear :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("clear", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_set_hidden :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    hidden_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_hidden", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    hidden_ := hidden_
-    args := []__bindgen_gde.TypePtr {
-        &hidden_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_node3d_gizmo_is_subgizmo_selected :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-    id_: Int,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("is_subgizmo_selected", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
-    }
-    self := self
-    id_ := id_
-    args := []__bindgen_gde.TypePtr {
-        &id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_node3d_gizmo_get_subgizmo_selection :: proc "contextless" (
-    self: Editor_Node3d_Gizmo,
-) -> (ret: Packed_Int32_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_subgizmo_selection", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1930428628)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
 }
 
 

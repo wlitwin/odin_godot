@@ -38,24 +38,6 @@ new_sub_viewport_container :: proc "contextless" () -> Sub_Viewport_Container {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-sub_viewport_container__propagate_input_event :: proc "contextless" (
-    self: Sub_Viewport_Container,
-    event_: Input_Event,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_propagate_input_event", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3738334489)
-    }
-    self := self
-    event_ := event_
-    args := []__bindgen_gde.TypePtr {
-        &event_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 sub_viewport_container_set_stretch :: proc "contextless" (
     self: Sub_Viewport_Container,
     enable_: Bool,
@@ -149,6 +131,24 @@ sub_viewport_container_is_mouse_target_enabled :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+sub_viewport_container__propagate_input_event :: proc "contextless" (
+    self: Sub_Viewport_Container,
+    event_: Input_Event,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_propagate_input_event", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3738334489)
+    }
+    self := self
+    event_ := event_
+    args := []__bindgen_gde.TypePtr {
+        &event_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

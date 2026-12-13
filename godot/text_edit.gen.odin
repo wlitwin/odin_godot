@@ -103,111 +103,6 @@ new_text_edit :: proc "contextless" () -> Text_Edit {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-text_edit__handle_unicode_input :: proc "contextless" (
-    self: Text_Edit,
-    unicode_char_: Int,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_handle_unicode_input", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3937882851)
-    }
-    self := self
-    unicode_char_ := unicode_char_
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &unicode_char_,
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-text_edit__backspace :: proc "contextless" (
-    self: Text_Edit,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_backspace", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-text_edit__cut :: proc "contextless" (
-    self: Text_Edit,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_cut", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-text_edit__copy :: proc "contextless" (
-    self: Text_Edit,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_copy", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-text_edit__paste :: proc "contextless" (
-    self: Text_Edit,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_paste", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-text_edit__paste_primary_clipboard :: proc "contextless" (
-    self: Text_Edit,
-    caret_index_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_paste_primary_clipboard", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    caret_index_ := caret_index_
-    args := []__bindgen_gde.TypePtr {
-        &caret_index_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 text_edit_has_ime_text :: proc "contextless" (
     self: Text_Edit,
 ) -> (ret: Bool) {
@@ -2994,6 +2889,38 @@ text_edit_delete_selection :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+text_edit_set_selection_handle_enabled :: proc "contextless" (
+    self: Text_Edit,
+    enable_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_selection_handle_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enable_ := enable_
+    args := []__bindgen_gde.TypePtr {
+        &enable_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit_is_selection_handle_enabled :: proc "contextless" (
+    self: Text_Edit,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_selection_handle_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 text_edit_set_line_wrapping_mode :: proc "contextless" (
     self: Text_Edit,
     mode_: Text_Edit_Line_Wrapping_Mode,
@@ -4642,6 +4569,111 @@ text_edit_get_selection_column :: proc "contextless" (
     return
 }
 
+text_edit__handle_unicode_input :: proc "contextless" (
+    self: Text_Edit,
+    unicode_char_: Int,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_handle_unicode_input", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3937882851)
+    }
+    self := self
+    unicode_char_ := unicode_char_
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &unicode_char_,
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit__backspace :: proc "contextless" (
+    self: Text_Edit,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_backspace", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit__cut :: proc "contextless" (
+    self: Text_Edit,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_cut", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit__copy :: proc "contextless" (
+    self: Text_Edit,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_copy", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit__paste :: proc "contextless" (
+    self: Text_Edit,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_paste", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_edit__paste_primary_clipboard :: proc "contextless" (
+    self: Text_Edit,
+    caret_index_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_paste_primary_clipboard", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    caret_index_ := caret_index_
+    args := []__bindgen_gde.TypePtr {
+        &caret_index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 
 // properties
 text_edit_get_placeholder_text :: proc "contextless" (self: Text_Edit) -> String {
@@ -4688,6 +4720,9 @@ text_edit_set_wrap_mode :: proc "contextless" (self: Text_Edit, value: Text_Edit
 }
 text_edit_get_indent_wrapped_lines :: proc "contextless" (self: Text_Edit) -> Bool {
     return text_edit_is_indent_wrapped_lines(self)
+}
+text_edit_get_selection_handle_enabled :: proc "contextless" (self: Text_Edit) -> Bool {
+    return text_edit_is_selection_handle_enabled(self)
 }
 text_edit_get_virtual_keyboard_enabled :: proc "contextless" (self: Text_Edit) -> Bool {
     return text_edit_is_virtual_keyboard_enabled(self)

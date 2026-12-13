@@ -71,6 +71,21 @@ text_server_extension__get_name :: proc "contextless" (
     return
 }
 
+text_server_extension__get_short_name :: proc "contextless" (
+    self: Text_Server_Extension,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_short_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 text_server_extension__get_features :: proc "contextless" (
     self: Text_Server_Extension,
 ) -> (ret: i64) {
@@ -348,6 +363,24 @@ text_server_extension__font_set_data_ptr :: proc "contextless" (
         &data_size_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+text_server_extension__font_validate :: proc "contextless" (
+    self: Text_Server_Extension,
+    font_rid_: Rid,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_font_validate", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155700596)
+    }
+    self := self
+    font_rid_ := font_rid_
+    args := []__bindgen_gde.TypePtr {
+        &font_rid_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 text_server_extension__font_set_face_index :: proc "contextless" (

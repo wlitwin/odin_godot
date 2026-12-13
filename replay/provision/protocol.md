@@ -144,7 +144,7 @@ peers and pending TLS streams. Existing plain WebSocket callers retain their
 behavior. Godot documents these underlying
 [TLS stream](https://docs.godotengine.org/en/stable/classes/class_streampeertls.html)
 and [WebSocket acceptance](https://docs.godotengine.org/en/stable/classes/class_websocketpeer.html)
-APIs; fixtures verify the adapter under Godot 4.7.1.
+APIs; fixtures verify the adapter under Godot 4.8.
 
 `room_with_grant(options, grant)` validates content/credential shape and copies
 room, identity, key and stable game token into `Room_Options`. It keeps challenged

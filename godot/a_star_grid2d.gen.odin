@@ -58,48 +58,6 @@ new_a_star_grid2d :: proc "contextless" () -> A_Star_Grid2d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-a_star_grid2d__estimate_cost :: proc "contextless" (
-    self: A_Star_Grid2d,
-    from_id_: Vector2i,
-    end_id_: Vector2i,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_estimate_cost", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153177966)
-    }
-    self := self
-    from_id_ := from_id_
-    end_id_ := end_id_
-    args := []__bindgen_gde.TypePtr {
-        &from_id_,
-        &end_id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-a_star_grid2d__compute_cost :: proc "contextless" (
-    self: A_Star_Grid2d,
-    from_id_: Vector2i,
-    to_id_: Vector2i,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_compute_cost", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153177966)
-    }
-    self := self
-    from_id_ := from_id_
-    to_id_ := to_id_
-    args := []__bindgen_gde.TypePtr {
-        &from_id_,
-        &to_id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 a_star_grid2d_set_region :: proc "contextless" (
     self: A_Star_Grid2d,
     region_: Rect2i,
@@ -673,6 +631,48 @@ a_star_grid2d_get_id_path :: proc "contextless" (
         &from_id_,
         &to_id_,
         &allow_partial_path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+a_star_grid2d__estimate_cost :: proc "contextless" (
+    self: A_Star_Grid2d,
+    from_id_: Vector2i,
+    end_id_: Vector2i,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_estimate_cost", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153177966)
+    }
+    self := self
+    from_id_ := from_id_
+    end_id_ := end_id_
+    args := []__bindgen_gde.TypePtr {
+        &from_id_,
+        &end_id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+a_star_grid2d__compute_cost :: proc "contextless" (
+    self: A_Star_Grid2d,
+    from_id_: Vector2i,
+    to_id_: Vector2i,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_compute_cost", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2153177966)
+    }
+    self := self
+    from_id_ := from_id_
+    to_id_ := to_id_
+    args := []__bindgen_gde.TypePtr {
+        &from_id_,
+        &to_id_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

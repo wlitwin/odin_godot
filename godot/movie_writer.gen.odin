@@ -149,7 +149,7 @@ movie_writer__write_begin :: proc "contextless" (
 movie_writer__write_frame :: proc "contextless" (
     self: Movie_Writer,
     frame_image_: Image,
-    audio_frame_block_: rawptr,
+    audio_frame_block_: ^i32,
 ) -> (ret: Error) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {

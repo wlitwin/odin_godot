@@ -38,6 +38,26 @@ new_visual_shader_node_custom :: proc "contextless" () -> Visual_Shader_Node_Cus
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+visual_shader_node_custom_get_option_index :: proc "contextless" (
+    self: Visual_Shader_Node_Custom,
+    option_: Int,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_option_index", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 923996154)
+    }
+    self := self
+    option_ := option_
+    args := []__bindgen_gde.TypePtr {
+        &option_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 visual_shader_node_custom__get_name :: proc "contextless" (
     self: Visual_Shader_Node_Custom,
 ) -> (ret: String) {
@@ -420,26 +440,6 @@ visual_shader_node_custom__is_available :: proc "contextless" (
         &type_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-visual_shader_node_custom_get_option_index :: proc "contextless" (
-    self: Visual_Shader_Node_Custom,
-    option_: Int,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_option_index", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 923996154)
-    }
-    self := self
-    option_ := option_
-    args := []__bindgen_gde.TypePtr {
-        &option_,
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
     return
 }
 

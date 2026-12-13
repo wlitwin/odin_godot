@@ -16,7 +16,7 @@ Native source/driver/12-test fences are distinct from Root's disjoint SDK/export
 source work. SDK/export phases snapshot and fence their full copied source.
 
 `toolchain.py` verifies official release bytes for Odin dev-2026-04 and
-Godot4.7.1/a13da4feb, installs the matching Linux export templates, checks actual
+Godot4.8/6b1d9928d, installs the matching Linux export templates, checks actual
 ELF machine62 for Python/compiler/editor/templates, and records versions, SHA256,
 linker dependencies and actual argv. LLVM/clang/CMake/Python package versions
 are observed from the new Debian image. Downloads, partials and failures remain

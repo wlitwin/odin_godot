@@ -38,6 +38,21 @@ new_editor_scene_post_import :: proc "contextless" () -> Editor_Scene_Post_Impor
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_scene_post_import_get_source_file :: proc "contextless" (
+    self: Editor_Scene_Post_Import,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_source_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_scene_post_import__post_import :: proc "contextless" (
     self: Editor_Scene_Post_Import,
     scene_: Node,
@@ -51,21 +66,6 @@ editor_scene_post_import__post_import :: proc "contextless" (
     scene_ := scene_
     args := []__bindgen_gde.TypePtr {
         &scene_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_scene_post_import_get_source_file :: proc "contextless" (
-    self: Editor_Scene_Post_Import,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_source_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

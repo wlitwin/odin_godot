@@ -2,7 +2,7 @@
 
 Create a colored square that moves across the window, with its speed exposed in
 the Inspector. Use Godot's scene editor and the installed addon's build commands.
-You need Godot 4.7.x, an Odin compiler, and basic familiarity with creating nodes.
+You need Godot 4.8.x, an Odin compiler, and basic familiarity with creating nodes.
 
 ## 1. Install and set up scripts
 

@@ -10,6 +10,7 @@ Blit_Material_Blend_Mode :: enum int {
     Blend_Mode_Sub = 2,
     Blend_Mode_Mul = 3,
     Blend_Mode_Disabled = 4,
+    Blend_Mode_Premultiplied_Alpha = 5,
 }
 
 

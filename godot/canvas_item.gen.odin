@@ -74,20 +74,6 @@ new_canvas_item :: proc "contextless" () -> Canvas_Item {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-canvas_item__draw :: proc "contextless" (
-    self: Canvas_Item,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_draw", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 canvas_item_get_canvas_item :: proc "contextless" (
     self: Canvas_Item,
 ) -> (ret: Rid) {
@@ -2053,6 +2039,20 @@ canvas_item_get_oversampling_with_scale :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = Canvas_Item_Oversampling_With_Scale(__return_storage)
     return
+}
+
+canvas_item__draw :: proc "contextless" (
+    self: Canvas_Item,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_draw", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

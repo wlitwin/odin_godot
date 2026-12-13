@@ -17,7 +17,7 @@ record that test configuration.
   property `value` (get/set), signal `value_changed(value: int)` emitted on set,
   plus `create_instance`/`free_instance`.
 - `example.gdextension` — `entry_symbol = "odin_hello_init"`,
-  `compatibility_minimum = "4.6"`, macOS library → `bin/hello.dylib`.
+  `compatibility_minimum = "4.8"`, macOS library → `bin/hello.dylib`.
 - `project.godot` — minimal Godot 4.6 project.
 - `test_hello.gd` — headless `SceneTree` script asserting all of the above;
   prints `HELLO_OK` on success or `HELLO_FAIL: <reason>`.

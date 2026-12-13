@@ -8,7 +8,7 @@ nix develop --command python3 tests/box3d_gate_c/macos/export.py \
 
 Use `--framework replay` and a fresh output for the other case. Defaults bind the
 official `/Applications/Godot.app/Contents/MacOS/Godot`, its installed matching
-4.7.1 templates, and the frozen motion NativeV2 Release dylib. Explicit `--godot`,
+4.8 templates, and the frozen motion NativeV2 Release dylib. Explicit `--godot`,
 `--odin`, `--native-library`, `--native-sha256` options are available. Only preset
 `macOS arm64` is accepted. Without `--execute`, a NEW output receives a plan and
 source hashes only; no compiler, Godot or Native metadata execution occurs.

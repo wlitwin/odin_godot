@@ -38,6 +38,70 @@ new_editor_export_platform_extension :: proc "contextless" () -> Editor_Export_P
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_export_platform_extension_set_config_error :: proc "contextless" (
+    self: Editor_Export_Platform_Extension,
+    error_text_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_config_error", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3089850668)
+    }
+    self := self
+    error_text_ := error_text_
+    args := []__bindgen_gde.TypePtr {
+        &error_text_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_platform_extension_get_config_error :: proc "contextless" (
+    self: Editor_Export_Platform_Extension,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_config_error", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_export_platform_extension_set_config_missing_templates :: proc "contextless" (
+    self: Editor_Export_Platform_Extension,
+    missing_templates_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_config_missing_templates", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1695273946)
+    }
+    self := self
+    missing_templates_ := missing_templates_
+    args := []__bindgen_gde.TypePtr {
+        &missing_templates_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_platform_extension_get_config_missing_templates :: proc "contextless" (
+    self: Editor_Export_Platform_Extension,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_config_missing_templates", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_export_platform_extension__get_preset_features :: proc "contextless" (
     self: Editor_Export_Platform_Extension,
     preset_: Editor_Export_Preset,
@@ -636,70 +700,6 @@ editor_export_platform_extension__initialize :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_platform_extension_set_config_error :: proc "contextless" (
-    self: Editor_Export_Platform_Extension,
-    error_text_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_config_error", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3089850668)
-    }
-    self := self
-    error_text_ := error_text_
-    args := []__bindgen_gde.TypePtr {
-        &error_text_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_platform_extension_get_config_error :: proc "contextless" (
-    self: Editor_Export_Platform_Extension,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_config_error", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_export_platform_extension_set_config_missing_templates :: proc "contextless" (
-    self: Editor_Export_Platform_Extension,
-    missing_templates_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_config_missing_templates", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1695273946)
-    }
-    self := self
-    missing_templates_ := missing_templates_
-    args := []__bindgen_gde.TypePtr {
-        &missing_templates_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_platform_extension_get_config_missing_templates :: proc "contextless" (
-    self: Editor_Export_Platform_Extension,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_config_missing_templates", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
 }
 
 

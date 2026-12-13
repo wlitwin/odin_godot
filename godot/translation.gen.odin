@@ -38,54 +38,6 @@ new_translation :: proc "contextless" () -> Translation {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-translation__get_plural_message :: proc "contextless" (
-    self: Translation,
-    src_message_: String_Name,
-    src_plural_message_: String_Name,
-    n_: Int,
-    context_: String_Name,
-) -> (ret: String_Name) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_plural_message", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1970324172)
-    }
-    self := self
-    src_message_ := src_message_
-    src_plural_message_ := src_plural_message_
-    n_ := n_
-    context_ := context_
-    args := []__bindgen_gde.TypePtr {
-        &src_message_,
-        &src_plural_message_,
-        &n_,
-        &context_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-translation__get_message :: proc "contextless" (
-    self: Translation,
-    src_message_: String_Name,
-    context_: String_Name,
-) -> (ret: String_Name) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_message", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3639719779)
-    }
-    self := self
-    src_message_ := src_message_
-    context_ := context_
-    args := []__bindgen_gde.TypePtr {
-        &src_message_,
-        &context_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 translation_set_locale :: proc "contextless" (
     self: Translation,
     locale_: String,
@@ -306,6 +258,54 @@ translation_get_plural_rules_override :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+translation__get_plural_message :: proc "contextless" (
+    self: Translation,
+    src_message_: String_Name,
+    src_plural_message_: String_Name,
+    n_: Int,
+    context_: String_Name,
+) -> (ret: String_Name) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_plural_message", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1970324172)
+    }
+    self := self
+    src_message_ := src_message_
+    src_plural_message_ := src_plural_message_
+    n_ := n_
+    context_ := context_
+    args := []__bindgen_gde.TypePtr {
+        &src_message_,
+        &src_plural_message_,
+        &n_,
+        &context_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+translation__get_message :: proc "contextless" (
+    self: Translation,
+    src_message_: String_Name,
+    context_: String_Name,
+) -> (ret: String_Name) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_message", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3639719779)
+    }
+    self := self
+    src_message_ := src_message_
+    context_ := context_
+    args := []__bindgen_gde.TypePtr {
+        &src_message_,
+        &context_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

@@ -54,7 +54,9 @@ Image_Format :: enum int {
     Format_Rg16i = 44,
     Format_Rgb16i = 45,
     Format_Rgba16i = 46,
-    Format_Max = 47,
+    Format_Astc_6x6 = 47,
+    Format_Astc_6x6_Hdr = 48,
+    Format_Max = 49,
 }
 Image_Interpolation :: enum int {
     Interpolate_Nearest = 0,
@@ -88,6 +90,13 @@ Image_Compress_Source :: enum int {
     Compress_Source_Generic = 0,
     Compress_Source_Srgb = 1,
     Compress_Source_Normal = 2,
+}
+Image_Compress_Profile :: enum int {
+    Compress_Profile_Automatic = 0,
+    Compress_Profile_Max_Quality = 1,
+    Compress_Profile_Compressed = 2,
+    Compress_Profile_Max_Compression = 3,
+    Compress_Profile_Max = 4,
 }
 Image_Astc_Format :: enum int {
     Astc_Format_4x4 = 0,
@@ -492,16 +501,22 @@ image_flip_y :: proc "contextless" (
 image_generate_mipmaps :: proc "contextless" (
     self: Image,
     renormalize_: Bool,
+    preserve_alpha_test_coverage_: Bool,
+    alpha_test_threshold_: f64,
 ) -> (ret: Error) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("generate_mipmaps", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1633102583)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 991832544)
     }
     self := self
     renormalize_ := renormalize_
+    preserve_alpha_test_coverage_ := preserve_alpha_test_coverage_
+    alpha_test_threshold_ := alpha_test_threshold_
     args := []__bindgen_gde.TypePtr {
         &renormalize_,
+        &preserve_alpha_test_coverage_,
+        &alpha_test_threshold_,
     }
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
@@ -854,21 +869,21 @@ image_compress :: proc "contextless" (
     self: Image,
     mode_: Image_Compress_Mode,
     source_: Image_Compress_Source,
-    astc_format_: Image_Astc_Format,
+    profile_: Image_Compress_Profile,
 ) -> (ret: Error) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("compress", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2975424957)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3872125418)
     }
     self := self
     mode_ := Int(mode_)
     source_ := Int(source_)
-    astc_format_ := Int(astc_format_)
+    profile_ := Int(profile_)
     args := []__bindgen_gde.TypePtr {
         &mode_,
         &source_,
-        &astc_format_,
+        &profile_,
     }
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
@@ -880,21 +895,21 @@ image_compress_from_channels :: proc "contextless" (
     self: Image,
     mode_: Image_Compress_Mode,
     channels_: Image_Used_Channels,
-    astc_format_: Image_Astc_Format,
+    profile_: Image_Compress_Profile,
 ) -> (ret: Error) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("compress_from_channels", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4212890953)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2576825933)
     }
     self := self
     mode_ := Int(mode_)
     channels_ := Int(channels_)
-    astc_format_ := Int(astc_format_)
+    profile_ := Int(profile_)
     args := []__bindgen_gde.TypePtr {
         &mode_,
         &channels_,
-        &astc_format_,
+        &profile_,
     }
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)

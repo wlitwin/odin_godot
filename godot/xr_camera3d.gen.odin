@@ -38,6 +38,38 @@ new_xr_camera3d :: proc "contextless" () -> Xr_Camera3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+xr_camera3d_set_tracker :: proc "contextless" (
+    self: Xr_Camera3d,
+    tracker_name_: String_Name,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_tracker", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3304788590)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+xr_camera3d_get_tracker :: proc "contextless" (
+    self: Xr_Camera3d,
+) -> (ret: String_Name) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_tracker", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2002593661)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 

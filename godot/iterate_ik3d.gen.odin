@@ -474,6 +474,50 @@ iterate_ik3d_get_joint_limitation_rotation_offset :: proc "contextless" (
     return
 }
 
+iterate_ik3d_set_joint_use_rest_for_limitation :: proc "contextless" (
+    self: Iterate_Ik3d,
+    index_: Int,
+    joint_: Int,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_joint_use_rest_for_limitation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1383440665)
+    }
+    self := self
+    index_ := index_
+    joint_ := joint_
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+        &joint_,
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+iterate_ik3d_is_joint_using_rest_for_limitation :: proc "contextless" (
+    self: Iterate_Ik3d,
+    index_: Int,
+    joint_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_joint_using_rest_for_limitation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2522259332)
+    }
+    self := self
+    index_ := index_
+    joint_ := joint_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+        &joint_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 iterate_ik3d_get_deterministic :: proc "contextless" (self: Iterate_Ik3d) -> Bool {

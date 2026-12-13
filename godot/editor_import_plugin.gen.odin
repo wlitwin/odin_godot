@@ -38,6 +38,35 @@ new_editor_import_plugin :: proc "contextless" () -> Editor_Import_Plugin {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_import_plugin_append_import_external_resource :: proc "contextless" (
+    self: Editor_Import_Plugin,
+    path_: String,
+    custom_options_: Dictionary,
+    custom_importer_: String,
+    generator_parameters_: Variant,
+) -> (ret: Error) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("append_import_external_resource", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 320493106)
+    }
+    self := self
+    path_ := path_
+    custom_options_ := custom_options_
+    custom_importer_ := custom_importer_
+    generator_parameters_ := generator_parameters_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+        &custom_options_,
+        &custom_importer_,
+        &generator_parameters_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Error(__return_storage)
+    return
+}
+
 editor_import_plugin__get_importer_name :: proc "contextless" (
     self: Editor_Import_Plugin,
 ) -> (ret: String) {
@@ -286,35 +315,6 @@ editor_import_plugin__can_import_threaded :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_import_plugin_append_import_external_resource :: proc "contextless" (
-    self: Editor_Import_Plugin,
-    path_: String,
-    custom_options_: Dictionary,
-    custom_importer_: String,
-    generator_parameters_: Variant,
-) -> (ret: Error) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("append_import_external_resource", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 320493106)
-    }
-    self := self
-    path_ := path_
-    custom_options_ := custom_options_
-    custom_importer_ := custom_importer_
-    generator_parameters_ := generator_parameters_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-        &custom_options_,
-        &custom_importer_,
-        &generator_parameters_,
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = Error(__return_storage)
     return
 }
 

@@ -531,7 +531,7 @@ array_find :: proc "contextless" (
 }
 array_find_custom :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
     from_: Int,
 ) -> (ret: Int) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
@@ -539,10 +539,10 @@ array_find_custom :: proc "contextless" (
         _gde_name := new_string_name_cstring("find_custom", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 2145562546)
     }
-    method_ := method_
+    callable_ := callable_
     from_ := from_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
         &from_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
@@ -569,7 +569,7 @@ array_rfind :: proc "contextless" (
 }
 array_rfind_custom :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
     from_: Int,
 ) -> (ret: Int) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
@@ -577,10 +577,10 @@ array_rfind_custom :: proc "contextless" (
         _gde_name := new_string_name_cstring("rfind_custom", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 2145562546)
     }
-    method_ := method_
+    callable_ := callable_
     from_ := from_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
         &from_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
@@ -815,39 +815,39 @@ array_slice :: proc "contextless" (
 }
 array_filter :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
 ) -> (ret: Array) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
     if __ptr == nil {
         _gde_name := new_string_name_cstring("filter", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 4075186556)
     }
-    method_ := method_
+    callable_ := callable_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
     return
 }
 array_map :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
 ) -> (ret: Array) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
     if __ptr == nil {
         _gde_name := new_string_name_cstring("map", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 4075186556)
     }
-    method_ := method_
+    callable_ := callable_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
     return
 }
 array_reduce :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
     accum_: Variant,
 ) -> (ret: Variant) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
@@ -855,10 +855,10 @@ array_reduce :: proc "contextless" (
         _gde_name := new_string_name_cstring("reduce", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 4272450342)
     }
-    method_ := method_
+    callable_ := callable_
     accum_ := accum_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
         &accum_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
@@ -866,32 +866,32 @@ array_reduce :: proc "contextless" (
 }
 array_any :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
 ) -> (ret: Bool) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
     if __ptr == nil {
         _gde_name := new_string_name_cstring("any", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 4129521963)
     }
-    method_ := method_
+    callable_ := callable_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
     return
 }
 array_all :: proc "contextless" (
     self: ^Array,
-    method_: Callable,
+    callable_: Callable,
 ) -> (ret: Bool) {
     @(static) __ptr: __bindgen_gde.PtrBuiltInMethod
     if __ptr == nil {
         _gde_name := new_string_name_cstring("all", true)
         __ptr = __bindgen_gde.variant_get_ptr_builtin_method(.Array, &_gde_name, 4129521963)
     }
-    method_ := method_
+    callable_ := callable_
     args := []__bindgen_gde.TypePtr {
-        &method_,
+        &callable_,
     }
     __ptr(self, raw_data(args), &ret, len(args))
     return

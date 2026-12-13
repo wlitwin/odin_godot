@@ -10,6 +10,13 @@ Tab_Bar_Alignment_Mode :: enum int {
     Alignment_Right = 2,
     Alignment_Max = 3,
 }
+Tab_Bar_Sizing_Mode :: enum int {
+    Tab_Sizing_Fit_Content = 0,
+    Tab_Sizing_Uniform = 1,
+    Tab_Sizing_Justify = 2,
+    Tab_Sizing_Expand = 3,
+    Tab_Sizing_Max = 4,
+}
 Tab_Bar_Close_Button_Display_Policy :: enum int {
     Close_Button_Show_Never = 0,
     Close_Button_Show_Active_Only = 1,
@@ -637,6 +644,40 @@ tab_bar_get_tab_alignment :: proc "contextless" (
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = Tab_Bar_Alignment_Mode(__return_storage)
+    return
+}
+
+tab_bar_set_tab_sizing :: proc "contextless" (
+    self: Tab_Bar,
+    tab_sizing_: Tab_Bar_Sizing_Mode,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_tab_sizing", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3891044528)
+    }
+    self := self
+    tab_sizing_ := Int(tab_sizing_)
+    args := []__bindgen_gde.TypePtr {
+        &tab_sizing_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+tab_bar_get_tab_sizing :: proc "contextless" (
+    self: Tab_Bar,
+) -> (ret: Tab_Bar_Sizing_Mode) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_tab_sizing", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2145546792)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Tab_Bar_Sizing_Mode(__return_storage)
     return
 }
 

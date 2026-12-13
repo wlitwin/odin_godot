@@ -40,7 +40,7 @@ new_audio_effect_instance :: proc "contextless" () -> Audio_Effect_Instance {
 
 audio_effect_instance__process :: proc "contextless" (
     self: Audio_Effect_Instance,
-    src_buffer_: rawptr,
+    src_buffer_: ^Audio_Frame,
     r_dst_buffer_: ^Audio_Frame,
     frame_count_: Int,
 ) {

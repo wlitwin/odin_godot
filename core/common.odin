@@ -243,8 +243,8 @@ string_to_odin :: proc(s: godot.String, allocator := context.allocator) -> strin
 // Manually-resolved Godot method-bind hashes.
 //
 // These are the `hash` values from Godot's extension_api.json for binds the core resolves
-// by hand (rather than through the generated wrappers). They are pinned to the tested
-// engine (Godot 4.6): re-derive each from extension_api.json on a Godot version bump —
+// by hand (rather than through the generated wrappers). They match Godot 4.8 (unchanged
+// since 4.6): re-derive each from extension_api.json on a Godot version bump —
 // look up the class/builtin's method entry and copy its "hash". A wrong hash yields a
 // nil bind that crashes on first call.
 // (core/instance.odin carries two more, resolved at its own call sites: 2240911060 for

@@ -48,23 +48,6 @@ new_editor_context_menu_plugin :: proc "contextless" () -> Editor_Context_Menu_P
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-editor_context_menu_plugin__popup_menu :: proc "contextless" (
-    self: Editor_Context_Menu_Plugin,
-    paths_: Packed_String_Array,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_popup_menu", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015028928)
-    }
-    self := self
-    paths_ := paths_
-    args := []__bindgen_gde.TypePtr {
-        &paths_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 editor_context_menu_plugin_add_menu_shortcut :: proc "contextless" (
     self: Editor_Context_Menu_Plugin,
     shortcut_: Shortcut,
@@ -150,6 +133,40 @@ editor_context_menu_plugin_add_context_submenu_item :: proc "contextless" (
         &name_,
         &menu_,
         &icon_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_context_menu_plugin__get_menu_options :: proc "contextless" (
+    self: Editor_Context_Menu_Plugin,
+    data_: Typed_Dictionary(String_Name, Variant),
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_menu_options", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4155329257)
+    }
+    self := self
+    data_ := data_
+    args := []__bindgen_gde.TypePtr {
+        &data_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_context_menu_plugin__popup_menu :: proc "contextless" (
+    self: Editor_Context_Menu_Plugin,
+    paths_: Packed_String_Array,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_popup_menu", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015028928)
+    }
+    self := self
+    paths_ := paths_
+    args := []__bindgen_gde.TypePtr {
+        &paths_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

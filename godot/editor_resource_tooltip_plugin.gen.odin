@@ -38,6 +38,26 @@ new_editor_resource_tooltip_plugin :: proc "contextless" () -> Editor_Resource_T
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_resource_tooltip_plugin_request_thumbnail :: proc "contextless" (
+    self: Editor_Resource_Tooltip_Plugin,
+    path_: String,
+    control_: Texture_Rect,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("request_thumbnail", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3245519720)
+    }
+    self := self
+    path_ := path_
+    control_ := control_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+        &control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_resource_tooltip_plugin__handles :: proc "contextless" (
     self: Editor_Resource_Tooltip_Plugin,
     type_: String,
@@ -78,26 +98,6 @@ editor_resource_tooltip_plugin__make_tooltip_for_path :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
-}
-
-editor_resource_tooltip_plugin_request_thumbnail :: proc "contextless" (
-    self: Editor_Resource_Tooltip_Plugin,
-    path_: String,
-    control_: Texture_Rect,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("request_thumbnail", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3245519720)
-    }
-    self := self
-    path_ := path_
-    control_ := control_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-        &control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

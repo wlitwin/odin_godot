@@ -157,6 +157,23 @@ shader_get_shader_uniform_list :: proc "contextless" (
     return
 }
 
+shader_set_include_path :: proc "contextless" (
+    self: Shader,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_include_path", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 shader_inspect_native_shader_code :: proc "contextless" (
     self: Shader,
 ) {

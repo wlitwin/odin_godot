@@ -324,6 +324,70 @@ http_request_get_download_file :: proc "contextless" (
     return
 }
 
+http_request_set_keep_partial_download :: proc "contextless" (
+    self: Http_Request,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_keep_partial_download", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+http_request_is_keeping_partial_download :: proc "contextless" (
+    self: Http_Request,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_keeping_partial_download", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+http_request_set_append_to_download_file :: proc "contextless" (
+    self: Http_Request,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_append_to_download_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+http_request_is_appending_to_download_file :: proc "contextless" (
+    self: Http_Request,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_appending_to_download_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 http_request_get_downloaded_bytes :: proc "contextless" (
     self: Http_Request,
 ) -> (ret: i32) {
@@ -466,6 +530,12 @@ http_request_set_https_proxy :: proc "contextless" (
 
 
 // properties
+http_request_get_keep_partial_download :: proc "contextless" (self: Http_Request) -> Bool {
+    return http_request_is_keeping_partial_download(self)
+}
+http_request_get_append_to_download_file :: proc "contextless" (self: Http_Request) -> Bool {
+    return http_request_is_appending_to_download_file(self)
+}
 http_request_get_use_threads :: proc "contextless" (self: Http_Request) -> Bool {
     return http_request_is_using_threads(self)
 }

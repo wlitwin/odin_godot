@@ -44,147 +44,6 @@ new_animation_node :: proc "contextless" () -> Animation_Node {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-animation_node__get_child_nodes :: proc "contextless" (
-    self: Animation_Node,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_child_nodes", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3102165223)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__get_parameter_list :: proc "contextless" (
-    self: Animation_Node,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_parameter_list", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3995934104)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__get_child_by_name :: proc "contextless" (
-    self: Animation_Node,
-    name_: String_Name,
-) -> (ret: Animation_Node) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_child_by_name", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 625644256)
-    }
-    self := self
-    name_ := name_
-    args := []__bindgen_gde.TypePtr {
-        &name_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__get_parameter_default_value :: proc "contextless" (
-    self: Animation_Node,
-    parameter_: String_Name,
-) -> (ret: Variant) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_parameter_default_value", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
-    }
-    self := self
-    parameter_ := parameter_
-    args := []__bindgen_gde.TypePtr {
-        &parameter_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__is_parameter_read_only :: proc "contextless" (
-    self: Animation_Node,
-    parameter_: String_Name,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_is_parameter_read_only", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
-    }
-    self := self
-    parameter_ := parameter_
-    args := []__bindgen_gde.TypePtr {
-        &parameter_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__process :: proc "contextless" (
-    self: Animation_Node,
-    time_: f64,
-    seek_: Bool,
-    is_external_seeking_: Bool,
-    test_only_: Bool,
-) -> (ret: f64) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_process", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2139827523)
-    }
-    self := self
-    time_ := time_
-    seek_ := seek_
-    is_external_seeking_ := is_external_seeking_
-    test_only_ := test_only_
-    args := []__bindgen_gde.TypePtr {
-        &time_,
-        &seek_,
-        &is_external_seeking_,
-        &test_only_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__get_caption :: proc "contextless" (
-    self: Animation_Node,
-) -> (ret: String) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_caption", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-animation_node__has_filter :: proc "contextless" (
-    self: Animation_Node,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_has_filter", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 animation_node_add_input :: proc "contextless" (
     self: Animation_Node,
     name_: String,
@@ -545,6 +404,147 @@ animation_node_get_parameter :: proc "contextless" (
     name_ := name_
     args := []__bindgen_gde.TypePtr {
         &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__get_child_nodes :: proc "contextless" (
+    self: Animation_Node,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_child_nodes", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3102165223)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__get_parameter_list :: proc "contextless" (
+    self: Animation_Node,
+) -> (ret: Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_parameter_list", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3995934104)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__get_child_by_name :: proc "contextless" (
+    self: Animation_Node,
+    name_: String_Name,
+) -> (ret: Animation_Node) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_child_by_name", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 625644256)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__get_parameter_default_value :: proc "contextless" (
+    self: Animation_Node,
+    parameter_: String_Name,
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_parameter_default_value", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
+    }
+    self := self
+    parameter_ := parameter_
+    args := []__bindgen_gde.TypePtr {
+        &parameter_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__is_parameter_read_only :: proc "contextless" (
+    self: Animation_Node,
+    parameter_: String_Name,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_is_parameter_read_only", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2619796661)
+    }
+    self := self
+    parameter_ := parameter_
+    args := []__bindgen_gde.TypePtr {
+        &parameter_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__process :: proc "contextless" (
+    self: Animation_Node,
+    time_: f64,
+    seek_: Bool,
+    is_external_seeking_: Bool,
+    test_only_: Bool,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_process", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2139827523)
+    }
+    self := self
+    time_ := time_
+    seek_ := seek_
+    is_external_seeking_ := is_external_seeking_
+    test_only_ := test_only_
+    args := []__bindgen_gde.TypePtr {
+        &time_,
+        &seek_,
+        &is_external_seeking_,
+        &test_only_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__get_caption :: proc "contextless" (
+    self: Animation_Node,
+) -> (ret: String) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_caption", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 201670096)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+animation_node__has_filter :: proc "contextless" (
+    self: Animation_Node,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_has_filter", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

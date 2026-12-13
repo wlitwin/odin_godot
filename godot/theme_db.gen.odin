@@ -230,6 +230,38 @@ theme_db_get_fallback_stylebox :: proc "contextless" (
     return
 }
 
+theme_db_set_fallback_sound :: proc "contextless" (
+    self: Theme_Db,
+    audio_: Audio_Stream,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_fallback_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2210767741)
+    }
+    self := self
+    audio_ := audio_
+    args := []__bindgen_gde.TypePtr {
+        &audio_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+theme_db_get_fallback_sound :: proc "contextless" (
+    self: Theme_Db,
+) -> (ret: Audio_Stream) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_fallback_sound", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1183832186)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 

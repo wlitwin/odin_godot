@@ -50,23 +50,6 @@ new_rigid_body3d :: proc "contextless" () -> Rigid_Body3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-rigid_body3d__integrate_forces :: proc "contextless" (
-    self: Rigid_Body3d,
-    state_: Physics_Direct_Body_State3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_integrate_forces", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 420958145)
-    }
-    self := self
-    state_ := state_
-    args := []__bindgen_gde.TypePtr {
-        &state_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 rigid_body3d_set_mass :: proc "contextless" (
     self: Rigid_Body3d,
     mass_: f64,
@@ -619,6 +602,42 @@ rigid_body3d_is_using_continuous_collision_detection :: proc "contextless" (
     return
 }
 
+rigid_body3d_get_velocity_at_local_position :: proc "contextless" (
+    self: Rigid_Body3d,
+    local_position_: Vector3,
+) -> (ret: Vector3) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_velocity_at_local_position", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 192990374)
+    }
+    self := self
+    local_position_ := local_position_
+    args := []__bindgen_gde.TypePtr {
+        &local_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rigid_body3d_get_velocity_at_position :: proc "contextless" (
+    self: Rigid_Body3d,
+    global_point_: Vector3,
+) -> (ret: Vector3) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_velocity_at_position", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 192990374)
+    }
+    self := self
+    global_point_ := global_point_
+    args := []__bindgen_gde.TypePtr {
+        &global_point_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 rigid_body3d_set_axis_velocity :: proc "contextless" (
     self: Rigid_Body3d,
     axis_velocity_: Vector3,
@@ -1037,6 +1056,23 @@ rigid_body3d_get_colliding_bodies :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+rigid_body3d__integrate_forces :: proc "contextless" (
+    self: Rigid_Body3d,
+    state_: Physics_Direct_Body_State3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_integrate_forces", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 420958145)
+    }
+    self := self
+    state_ := state_
+    args := []__bindgen_gde.TypePtr {
+        &state_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

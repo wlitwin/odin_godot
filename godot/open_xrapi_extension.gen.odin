@@ -303,6 +303,23 @@ open_xrapi_extension_get_view_count :: proc "contextless" (
     return
 }
 
+open_xrapi_extension_get_primary_view_count :: proc "contextless" (
+    self: Open_Xrapi_Extension,
+) -> (ret: u32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_primary_view_count", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905245786)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = u32(__return_storage)
+    return
+}
+
 open_xrapi_extension_get_view_configuration :: proc "contextless" (
     self: Open_Xrapi_Extension,
 ) -> (ret: u64) {

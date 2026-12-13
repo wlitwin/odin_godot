@@ -19,7 +19,7 @@ class ImportBarrierTests(unittest.TestCase):
             (project / 'project.godot').write_text('config_version=5\n')
             (project / 'fixture.gdextension').write_text(
                 '[configuration]\nentry_symbol="fixture_init"\n'
-                'compatibility_minimum="4.7"\n\n[libraries]\n'
+                'compatibility_minimum="4.8"\n\n[libraries]\n'
                 'linux.debug.x86_64="res://libfixture.so"\n')
             log = root / 'import.log'
             environment = os.environ.copy()

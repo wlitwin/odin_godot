@@ -26,7 +26,8 @@ Light3d_Param :: enum int {
     Param_Shadow_Blur = 18,
     Param_Transmittance_Bias = 19,
     Param_Intensity = 20,
-    Param_Max = 21,
+    Param_Contact_Shadow_Blur = 21,
+    Param_Max = 22,
 }
 Light3d_Bake_Mode :: enum int {
     Bake_Disabled = 0,
@@ -461,6 +462,38 @@ light3d_get_shadow_caster_mask :: proc "contextless" (
     return
 }
 
+light3d_set_allow_contact_shadows :: proc "contextless" (
+    self: Light3d,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_allow_contact_shadows", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+light3d_get_allow_contact_shadows :: proc "contextless" (
+    self: Light3d,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_allow_contact_shadows", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 light3d_set_bake_mode :: proc "contextless" (
     self: Light3d,
     bake_mode_: Light3d_Bake_Mode,
@@ -695,6 +728,18 @@ light3d_get_shadow_blur :: proc "contextless" (self: Light3d) -> f64 {
 }
 light3d_set_shadow_blur :: proc "contextless" (self: Light3d, value: f64) {
     light3d_set_param(self, Light3d_Param(18), value)
+}
+light3d_get_shadow_contact_shadows_allow :: proc "contextless" (self: Light3d) -> Bool {
+    return light3d_get_allow_contact_shadows(self)
+}
+light3d_set_shadow_contact_shadows_allow :: proc "contextless" (self: Light3d, value: Bool) {
+    light3d_set_allow_contact_shadows(self, value)
+}
+light3d_get_shadow_contact_shadows_blur :: proc "contextless" (self: Light3d) -> f64 {
+    return light3d_get_param(self, Light3d_Param(21))
+}
+light3d_set_shadow_contact_shadows_blur :: proc "contextless" (self: Light3d, value: f64) {
+    light3d_set_param(self, Light3d_Param(21), value)
 }
 light3d_get_distance_fade_enabled :: proc "contextless" (self: Light3d) -> Bool {
     return light3d_is_distance_fade_enabled(self)

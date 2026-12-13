@@ -772,6 +772,38 @@ animation_player_is_movie_quit_on_finish_enabled :: proc "contextless" (
     return
 }
 
+animation_player_set_clear_cache_on_stop_enabled :: proc "contextless" (
+    self: Animation_Player,
+    enabled_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_clear_cache_on_stop_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    enabled_ := enabled_
+    args := []__bindgen_gde.TypePtr {
+        &enabled_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+animation_player_is_clear_cache_on_stop_enabled :: proc "contextless" (
+    self: Animation_Player,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_clear_cache_on_stop_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 animation_player_get_current_animation_position :: proc "contextless" (
     self: Animation_Player,
 ) -> (ret: f64) {
@@ -1061,6 +1093,12 @@ animation_player_get_movie_quit_on_finish :: proc "contextless" (self: Animation
 }
 animation_player_set_movie_quit_on_finish :: proc "contextless" (self: Animation_Player, value: Bool) {
     animation_player_set_movie_quit_on_finish_enabled(self, value)
+}
+animation_player_get_clear_cache_on_stop :: proc "contextless" (self: Animation_Player) -> Bool {
+    return animation_player_is_clear_cache_on_stop_enabled(self)
+}
+animation_player_set_clear_cache_on_stop :: proc "contextless" (self: Animation_Player, value: Bool) {
+    animation_player_set_clear_cache_on_stop_enabled(self, value)
 }
 
 // Only interns the class StringName (used for object construction and as the

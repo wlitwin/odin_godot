@@ -170,10 +170,45 @@ input_event_screen_touch_is_double_tap :: proc "contextless" (
     return
 }
 
+input_event_screen_touch_set_long_press :: proc "contextless" (
+    self: Input_Event_Screen_Touch,
+    long_press_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_long_press", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    long_press_ := long_press_
+    args := []__bindgen_gde.TypePtr {
+        &long_press_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+input_event_screen_touch_is_long_press :: proc "contextless" (
+    self: Input_Event_Screen_Touch,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_long_press", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 input_event_screen_touch_get_double_tap :: proc "contextless" (self: Input_Event_Screen_Touch) -> Bool {
     return input_event_screen_touch_is_double_tap(self)
+}
+input_event_screen_touch_get_long_press :: proc "contextless" (self: Input_Event_Screen_Touch) -> Bool {
+    return input_event_screen_touch_is_long_press(self)
 }
 
 // Only interns the class StringName (used for object construction and as the

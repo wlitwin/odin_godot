@@ -31,7 +31,8 @@ Particle_Process_Material_Particle_Flags :: enum int {
     Particle_Flag_Disable_Z = 2,
     Particle_Flag_Damping_As_Friction = 3,
     Particle_Flag_Inherit_Emitter_Scale = 4,
-    Particle_Flag_Max = 5,
+    Particle_Flag_Preserve_Color = 5,
+    Particle_Flag_Max = 6,
 }
 Particle_Process_Material_Emission_Shape :: enum int {
     Emission_Shape_Point = 0,
@@ -2022,6 +2023,12 @@ particle_process_material_get_particle_flag_inherit_emitter_scale :: proc "conte
 }
 particle_process_material_set_particle_flag_inherit_emitter_scale :: proc "contextless" (self: Particle_Process_Material, value: Bool) {
     particle_process_material_set_particle_flag(self, Particle_Process_Material_Particle_Flags(4), value)
+}
+particle_process_material_get_particle_flag_preserve_color :: proc "contextless" (self: Particle_Process_Material) -> Bool {
+    return particle_process_material_get_particle_flag(self, Particle_Process_Material_Particle_Flags(5))
+}
+particle_process_material_set_particle_flag_preserve_color :: proc "contextless" (self: Particle_Process_Material, value: Bool) {
+    particle_process_material_set_particle_flag(self, Particle_Process_Material_Particle_Flags(5), value)
 }
 particle_process_material_get_angle :: proc "contextless" (self: Particle_Process_Material) -> Vector2 {
     return particle_process_material_get_param(self, Particle_Process_Material_Parameter(7))

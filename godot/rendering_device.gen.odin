@@ -311,6 +311,7 @@ Rendering_Device_Texture_Slice_Type :: enum int {
     Texture_Slice_2d = 0,
     Texture_Slice_Cubemap = 1,
     Texture_Slice_3d = 2,
+    Texture_Slice_2d_Array = 3,
 }
 Rendering_Device_Sampler_Filter :: enum int {
     Sampler_Filter_Nearest = 0,
@@ -509,6 +510,7 @@ Rendering_Device_Features :: enum int {
     Supports_Ray_Query = 11,
     Supports_Raytracing_Pipeline = 12,
     Supports_Hdr_Output = 13,
+    Supports_Rasterization_Rate_Map = 14,
 }
 Rendering_Device_Limit :: enum int {
     Limit_Max_Bound_Uniform_Sets = 0,
@@ -743,11 +745,12 @@ rendering_device_texture_create_shared_from_slice :: proc "contextless" (
     mipmap_: Int,
     mipmaps_: Int,
     slice_type_: Rendering_Device_Texture_Slice_Type,
+    layers_: Int,
 ) -> (ret: Rid) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("texture_create_shared_from_slice", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1808971279)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1274035419)
     }
     self := self
     view_ := view_
@@ -756,6 +759,7 @@ rendering_device_texture_create_shared_from_slice :: proc "contextless" (
     mipmap_ := mipmap_
     mipmaps_ := mipmaps_
     slice_type_ := Int(slice_type_)
+    layers_ := layers_
     args := []__bindgen_gde.TypePtr {
         &view_,
         &with_texture_,
@@ -763,6 +767,7 @@ rendering_device_texture_create_shared_from_slice :: proc "contextless" (
         &mipmap_,
         &mipmaps_,
         &slice_type_,
+        &layers_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
@@ -1098,6 +1103,26 @@ rendering_device_texture_get_format :: proc "contextless" (
         &texture_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rendering_device_texture_get_nearest_supported_samples :: proc "contextless" (
+    self: Rendering_Device,
+    format_: Rd_Texture_Format,
+) -> (ret: Rendering_Device_Texture_Samples) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("texture_get_nearest_supported_samples", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1603719724)
+    }
+    self := self
+    format_ := format_
+    args := []__bindgen_gde.TypePtr {
+        &format_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Rendering_Device_Texture_Samples(__return_storage)
     return
 }
 

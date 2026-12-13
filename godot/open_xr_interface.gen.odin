@@ -15,6 +15,13 @@ Open_Xr_Interface_Session_State :: enum int {
     Session_State_Loss_Pending = 7,
     Session_State_Exiting = 8,
 }
+Open_Xr_Interface_View_Configuration :: enum int {
+    View_Configuration_Mono = 0,
+    View_Configuration_Stereo = 1,
+    View_Configuration_Stereo_With_Inset = 2,
+    View_Configuration_Unset = 254,
+    View_Configuration_Unknown = 255,
+}
 Open_Xr_Interface_Hand :: enum int {
     Hand_Left = 0,
     Hand_Right = 1,
@@ -166,6 +173,23 @@ open_xr_interface_is_user_present :: proc "contextless" (
     return
 }
 
+open_xr_interface_get_active_view_configuration :: proc "contextless" (
+    self: Open_Xr_Interface,
+) -> (ret: Open_Xr_Interface_View_Configuration) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_active_view_configuration", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3905272016)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Open_Xr_Interface_View_Configuration(__return_storage)
+    return
+}
+
 open_xr_interface_get_display_refresh_rate :: proc "contextless" (
     self: Open_Xr_Interface,
 ) -> (ret: f64) {
@@ -196,6 +220,21 @@ open_xr_interface_set_display_refresh_rate :: proc "contextless" (
         &refresh_rate_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+open_xr_interface_get_recommended_target_size :: proc "contextless" (
+    self: Open_Xr_Interface,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_recommended_target_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 open_xr_interface_get_render_target_size_multiplier :: proc "contextless" (

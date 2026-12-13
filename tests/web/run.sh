@@ -11,7 +11,7 @@
 # below). Run inside the Nix dev shell:
 #   nix develop --command bash -c 'bash tests/web/run.sh'
 #
-# Pin emscripten 4.0.20 (the engine's exact version) with EMCC=/path/to/4.0.20/emcc; the
+# Pin emscripten 6.0.12 (the engine's exact version) with EMCC=/path/to/6.0.12/emcc; the
 # dev shell's emcc also produces a browser-loadable module (verified — see docs/exporting.md
 # and docs/contributing/architecture.md).
 set -euo pipefail

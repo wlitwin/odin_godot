@@ -61,6 +61,14 @@ Animation_Node_Blend_Tree_Class :: struct { using _: Animation_Root_Node_Class }
 Animation_Node_Blend_Tree :: ^Animation_Node_Blend_Tree_Class
 Animation_Node_Extension_Class :: struct { using _: Animation_Node_Class }
 Animation_Node_Extension :: ^Animation_Node_Extension_Class
+Animation_Node_Observer_Class :: struct { using _: Resource_Class }
+Animation_Node_Observer :: ^Animation_Node_Observer_Class
+Animation_Node_Observer_Blend_Space_Class :: struct { using _: Animation_Node_Observer_Class }
+Animation_Node_Observer_Blend_Space :: ^Animation_Node_Observer_Blend_Space_Class
+Animation_Node_Observer_One_Shot_Class :: struct { using _: Animation_Node_Observer_Class }
+Animation_Node_Observer_One_Shot :: ^Animation_Node_Observer_One_Shot_Class
+Animation_Node_Observer_Transition_Class :: struct { using _: Animation_Node_Observer_Class }
+Animation_Node_Observer_Transition :: ^Animation_Node_Observer_Transition_Class
 Animation_Node_One_Shot_Class :: struct { using _: Animation_Node_Sync_Class }
 Animation_Node_One_Shot :: ^Animation_Node_One_Shot_Class
 Animation_Node_Output_Class :: struct { using _: Animation_Node_Class }
@@ -237,6 +245,8 @@ Bone_Constraint3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
 Bone_Constraint3d :: ^Bone_Constraint3d_Class
 Bone_Map_Class :: struct { using _: Resource_Class }
 Bone_Map :: ^Bone_Map_Class
+Bone_Space_Adjuster3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Bone_Space_Adjuster3d :: ^Bone_Space_Adjuster3d_Class
 Bone_Twist_Disperser3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
 Bone_Twist_Disperser3d :: ^Bone_Twist_Disperser3d_Class
 Box_Container_Class :: struct { using _: Container_Class }
@@ -591,6 +601,10 @@ Font_Variation_Class :: struct { using _: Font_Class }
 Font_Variation :: ^Font_Variation_Class
 Framebuffer_Cache_Rd_Class :: struct { using _: Object_Class }
 Framebuffer_Cache_Rd :: ^Framebuffer_Cache_Rd_Class
+Fuzzy_Search_Class :: struct { using _: Ref_Counted_Class }
+Fuzzy_Search :: ^Fuzzy_Search_Class
+Fuzzy_Search_Match_Class :: struct { using _: Ref_Counted_Class }
+Fuzzy_Search_Match :: ^Fuzzy_Search_Match_Class
 Gd_Extension_Class :: struct { using _: Resource_Class }
 Gd_Extension :: ^Gd_Extension_Class
 Gd_Extension_Manager_Class :: struct { using _: Object_Class }
@@ -845,6 +859,8 @@ Limit_Angular_Velocity_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d
 Limit_Angular_Velocity_Modifier3d :: ^Limit_Angular_Velocity_Modifier3d_Class
 Line2d_Class :: struct { using _: Node2d_Class }
 Line2d :: ^Line2d_Class
+Line_Base3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Line_Base3d :: ^Line_Base3d_Class
 Line_Edit_Class :: struct { using _: Control_Class }
 Line_Edit :: ^Line_Edit_Class
 Link_Button_Class :: struct { using _: Base_Button_Class }
@@ -1027,6 +1043,8 @@ Open_Xr_Extension_Wrapper_Class :: struct { using _: Object_Class }
 Open_Xr_Extension_Wrapper :: ^Open_Xr_Extension_Wrapper_Class
 Open_Xr_Extension_Wrapper_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
 Open_Xr_Extension_Wrapper_Extension :: ^Open_Xr_Extension_Wrapper_Extension_Class
+Open_Xr_Foveated_Inset_Viewport_Class :: struct { using _: Sub_Viewport_Class }
+Open_Xr_Foveated_Inset_Viewport :: ^Open_Xr_Foveated_Inset_Viewport_Class
 Open_Xr_Frame_Synthesis_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
 Open_Xr_Frame_Synthesis_Extension :: ^Open_Xr_Frame_Synthesis_Extension_Class
 Open_Xr_Future_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
@@ -1103,6 +1121,12 @@ Open_Xr_Spatial_Component_Plane_Semantic_Label_List_Class :: struct { using _: O
 Open_Xr_Spatial_Component_Plane_Semantic_Label_List :: ^Open_Xr_Spatial_Component_Plane_Semantic_Label_List_Class
 Open_Xr_Spatial_Component_Polygon2d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
 Open_Xr_Spatial_Component_Polygon2d_List :: ^Open_Xr_Spatial_Component_Polygon2d_List_Class
+Open_Xr_Spatial_Container_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Container_Extension :: ^Open_Xr_Spatial_Container_Extension_Class
+Open_Xr_Spatial_Container_Self_Rendering_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Container_Self_Rendering_Extension :: ^Open_Xr_Spatial_Container_Self_Rendering_Extension_Class
+Open_Xr_Spatial_Container_State_Class :: struct { using _: Ref_Counted_Class }
+Open_Xr_Spatial_Container_State :: ^Open_Xr_Spatial_Container_State_Class
 Open_Xr_Spatial_Context_Persistence_Config_Class :: struct { using _: Open_Xr_Structure_Base_Class }
 Open_Xr_Spatial_Context_Persistence_Config :: ^Open_Xr_Spatial_Context_Persistence_Config_Class
 Open_Xr_Spatial_Entity_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
@@ -1177,6 +1201,14 @@ Physics_Body2d_Class :: struct { using _: Collision_Object2d_Class }
 Physics_Body2d :: ^Physics_Body2d_Class
 Physics_Body3d_Class :: struct { using _: Collision_Object3d_Class }
 Physics_Body3d :: ^Physics_Body3d_Class
+Physics_Cast_Motion_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Cast_Motion_Result2d :: ^Physics_Cast_Motion_Result2d_Class
+Physics_Cast_Motion_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Cast_Motion_Result3d :: ^Physics_Cast_Motion_Result3d_Class
+Physics_Collide_Shape_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Collide_Shape_Result2d :: ^Physics_Collide_Shape_Result2d_Class
+Physics_Collide_Shape_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Collide_Shape_Result3d :: ^Physics_Collide_Shape_Result3d_Class
 Physics_Direct_Body_State2d_Class :: struct { using _: Object_Class }
 Physics_Direct_Body_State2d :: ^Physics_Direct_Body_State2d_Class
 Physics_Direct_Body_State2d_Extension_Class :: struct { using _: Physics_Direct_Body_State2d_Class }
@@ -1193,6 +1225,22 @@ Physics_Direct_Space_State3d_Class :: struct { using _: Object_Class }
 Physics_Direct_Space_State3d :: ^Physics_Direct_Space_State3d_Class
 Physics_Direct_Space_State3d_Extension_Class :: struct { using _: Physics_Direct_Space_State3d_Class }
 Physics_Direct_Space_State3d_Extension :: ^Physics_Direct_Space_State3d_Extension_Class
+Physics_Get_Rest_Info_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Get_Rest_Info_Result2d :: ^Physics_Get_Rest_Info_Result2d_Class
+Physics_Get_Rest_Info_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Get_Rest_Info_Result3d :: ^Physics_Get_Rest_Info_Result3d_Class
+Physics_Intersect_Point_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Point_Result2d :: ^Physics_Intersect_Point_Result2d_Class
+Physics_Intersect_Point_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Point_Result3d :: ^Physics_Intersect_Point_Result3d_Class
+Physics_Intersect_Ray_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Ray_Result2d :: ^Physics_Intersect_Ray_Result2d_Class
+Physics_Intersect_Ray_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Ray_Result3d :: ^Physics_Intersect_Ray_Result3d_Class
+Physics_Intersect_Shape_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Shape_Result2d :: ^Physics_Intersect_Shape_Result2d_Class
+Physics_Intersect_Shape_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Intersect_Shape_Result3d :: ^Physics_Intersect_Shape_Result3d_Class
 Physics_Material_Class :: struct { using _: Resource_Class }
 Physics_Material :: ^Physics_Material_Class
 Physics_Point_Query_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
@@ -1405,6 +1453,8 @@ Resource_Importer_Scene_Class :: struct { using _: Resource_Importer_Class }
 Resource_Importer_Scene :: ^Resource_Importer_Scene_Class
 Resource_Importer_Shader_File_Class :: struct { using _: Resource_Importer_Class }
 Resource_Importer_Shader_File :: ^Resource_Importer_Shader_File_Class
+Resource_Importer_Streamed_Texture_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Streamed_Texture :: ^Resource_Importer_Streamed_Texture_Class
 Resource_Importer_Texture_Class :: struct { using _: Resource_Importer_Class }
 Resource_Importer_Texture :: ^Resource_Importer_Texture_Class
 Resource_Importer_Texture_Atlas_Class :: struct { using _: Resource_Importer_Class }
@@ -1435,6 +1485,8 @@ Root_Motion_View_Class :: struct { using _: Visual_Instance3d_Class }
 Root_Motion_View :: ^Root_Motion_View_Class
 Scene_Multiplayer_Class :: struct { using _: Multiplayer_Api_Class }
 Scene_Multiplayer :: ^Scene_Multiplayer_Class
+Scene_Paint2d_Editor_Class :: struct { using _: Control_Class }
+Scene_Paint2d_Editor :: ^Scene_Paint2d_Editor_Class
 Scene_Replication_Config_Class :: struct { using _: Resource_Class }
 Scene_Replication_Config :: ^Scene_Replication_Config_Class
 Scene_State_Class :: struct { using _: Ref_Counted_Class }
@@ -1449,7 +1501,7 @@ Script_Backtrace_Class :: struct { using _: Ref_Counted_Class }
 Script_Backtrace :: ^Script_Backtrace_Class
 Script_Create_Dialog_Class :: struct { using _: Confirmation_Dialog_Class }
 Script_Create_Dialog :: ^Script_Create_Dialog_Class
-Script_Editor_Class :: struct { using _: Panel_Container_Class }
+Script_Editor_Class :: struct { using _: Editor_Dock_Class }
 Script_Editor :: ^Script_Editor_Class
 Script_Editor_Base_Class :: struct { using _: V_Box_Container_Class }
 Script_Editor_Base :: ^Script_Editor_Base_Class
@@ -1595,6 +1647,8 @@ Stream_Peer_Tls_Class :: struct { using _: Stream_Peer_Class }
 Stream_Peer_Tls :: ^Stream_Peer_Tls_Class
 Stream_Peer_Uds_Class :: struct { using _: Stream_Peer_Socket_Class }
 Stream_Peer_Uds :: ^Stream_Peer_Uds_Class
+Streamed_Texture2d_Class :: struct { using _: Texture2d_Class }
+Streamed_Texture2d :: ^Streamed_Texture2d_Class
 Style_Box_Class :: struct { using _: Resource_Class }
 Style_Box :: ^Style_Box_Class
 Style_Box_Empty_Class :: struct { using _: Style_Box_Class }
@@ -1671,6 +1725,8 @@ Texture_Progress_Bar_Class :: struct { using _: Range_Class }
 Texture_Progress_Bar :: ^Texture_Progress_Bar_Class
 Texture_Rect_Class :: struct { using _: Control_Class }
 Texture_Rect :: ^Texture_Rect_Class
+Texture_Streaming_Class :: struct { using _: Object_Class }
+Texture_Streaming :: ^Texture_Streaming_Class
 Theme_Class :: struct { using _: Resource_Class }
 Theme :: ^Theme_Class
 Theme_Db_Class :: struct { using _: Object_Class }
@@ -1701,6 +1757,8 @@ Torus_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
 Torus_Mesh :: ^Torus_Mesh_Class
 Touch_Screen_Button_Class :: struct { using _: Node2d_Class }
 Touch_Screen_Button :: ^Touch_Screen_Button_Class
+Trail3d_Class :: struct { using _: Line_Base3d_Class }
+Trail3d :: ^Trail3d_Class
 Translation_Class :: struct { using _: Resource_Class }
 Translation :: ^Translation_Class
 Translation_Domain_Class :: struct { using _: Ref_Counted_Class }
@@ -1775,6 +1833,8 @@ Visual_Instance3d_Class :: struct { using _: Node3d_Class }
 Visual_Instance3d :: ^Visual_Instance3d_Class
 Visual_Shader_Class :: struct { using _: Shader_Class }
 Visual_Shader :: ^Visual_Shader_Class
+Visual_Shader_Group_Class :: struct { using _: Resource_Class }
+Visual_Shader_Group :: ^Visual_Shader_Group_Class
 Visual_Shader_Node_Class :: struct { using _: Resource_Class }
 Visual_Shader_Node :: ^Visual_Shader_Node_Class
 Visual_Shader_Node_Billboard_Class :: struct { using _: Visual_Shader_Node_Class }
@@ -1835,8 +1895,14 @@ Visual_Shader_Node_Fresnel_Class :: struct { using _: Visual_Shader_Node_Class }
 Visual_Shader_Node_Fresnel :: ^Visual_Shader_Node_Fresnel_Class
 Visual_Shader_Node_Global_Expression_Class :: struct { using _: Visual_Shader_Node_Expression_Class }
 Visual_Shader_Node_Global_Expression :: ^Visual_Shader_Node_Global_Expression_Class
+Visual_Shader_Node_Group_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Group :: ^Visual_Shader_Node_Group_Class
 Visual_Shader_Node_Group_Base_Class :: struct { using _: Visual_Shader_Node_Resizable_Base_Class }
 Visual_Shader_Node_Group_Base :: ^Visual_Shader_Node_Group_Base_Class
+Visual_Shader_Node_Group_Input_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Group_Input :: ^Visual_Shader_Node_Group_Input_Class
+Visual_Shader_Node_Group_Output_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Group_Output :: ^Visual_Shader_Node_Group_Output_Class
 Visual_Shader_Node_If_Class :: struct { using _: Visual_Shader_Node_Class }
 Visual_Shader_Node_If :: ^Visual_Shader_Node_If_Class
 Visual_Shader_Node_Input_Class :: struct { using _: Visual_Shader_Node_Class }
@@ -2505,7 +2571,8 @@ Property_Hint :: enum int {
     Group_Enable = 42,
     Input_Name = 43,
     File_Path = 44,
-    Max = 45,
+    Audio_Bus = 45,
+    Max = 46,
 }
 
 Key_Modifier_Mask :: enum i64 {
@@ -2829,6 +2896,7 @@ init :: proc "contextless" () {
     __Resource_Uid_name = new_string_name_cstring("ResourceUID", true)
     __Worker_Thread_Pool_name = new_string_name_cstring("WorkerThreadPool", true)
     __Theme_Db_name = new_string_name_cstring("ThemeDB", true)
+    __Texture_Streaming_name = new_string_name_cstring("TextureStreaming", true)
     __Editor_Interface_name = new_string_name_cstring("EditorInterface", true)
     __Gd_Script_Language_Protocol_name = new_string_name_cstring("GDScriptLanguageProtocol", true)
     __Java_Class_Wrapper_name = new_string_name_cstring("JavaClassWrapper", true)
@@ -2869,6 +2937,10 @@ init :: proc "contextless" () {
     animation_node_blend_space2d_init()
     animation_node_blend_tree_init()
     animation_node_extension_init()
+    animation_node_observer_init()
+    animation_node_observer_blend_space_init()
+    animation_node_observer_one_shot_init()
+    animation_node_observer_transition_init()
     animation_node_one_shot_init()
     animation_node_output_init()
     animation_node_state_machine_init()
@@ -2957,6 +3029,7 @@ init :: proc "contextless" () {
     bone_attachment3d_init()
     bone_constraint3d_init()
     bone_map_init()
+    bone_space_adjuster3d_init()
     bone_twist_disperser3d_init()
     box_container_init()
     box_mesh_init()
@@ -3134,6 +3207,8 @@ init :: proc "contextless" () {
     font_file_init()
     font_variation_init()
     framebuffer_cache_rd_init()
+    fuzzy_search_init()
+    fuzzy_search_match_init()
     gd_extension_init()
     gd_extension_manager_init()
     gd_script_init()
@@ -3261,6 +3336,7 @@ init :: proc "contextless" () {
     lightmapper_rd_init()
     limit_angular_velocity_modifier3d_init()
     line2d_init()
+    line_base3d_init()
     line_edit_init()
     link_button_init()
     logger_init()
@@ -3353,6 +3429,7 @@ init :: proc "contextless" () {
     open_xr_dpad_binding_modifier_init()
     open_xr_extension_wrapper_init()
     open_xr_extension_wrapper_extension_init()
+    open_xr_foveated_inset_viewport_init()
     open_xr_frame_synthesis_extension_init()
     open_xr_future_extension_init()
     open_xr_future_result_init()
@@ -3391,6 +3468,9 @@ init :: proc "contextless" () {
     open_xr_spatial_component_plane_alignment_list_init()
     open_xr_spatial_component_plane_semantic_label_list_init()
     open_xr_spatial_component_polygon2d_list_init()
+    open_xr_spatial_container_extension_init()
+    open_xr_spatial_container_self_rendering_extension_init()
+    open_xr_spatial_container_state_init()
     open_xr_spatial_context_persistence_config_init()
     open_xr_spatial_entity_extension_init()
     open_xr_spatial_entity_tracker_init()
@@ -3428,6 +3508,10 @@ init :: proc "contextless" () {
     physical_sky_material_init()
     physics_body2d_init()
     physics_body3d_init()
+    physics_cast_motion_result2d_init()
+    physics_cast_motion_result3d_init()
+    physics_collide_shape_result2d_init()
+    physics_collide_shape_result3d_init()
     physics_direct_body_state2d_init()
     physics_direct_body_state2d_extension_init()
     physics_direct_body_state3d_init()
@@ -3436,6 +3520,14 @@ init :: proc "contextless" () {
     physics_direct_space_state2d_extension_init()
     physics_direct_space_state3d_init()
     physics_direct_space_state3d_extension_init()
+    physics_get_rest_info_result2d_init()
+    physics_get_rest_info_result3d_init()
+    physics_intersect_point_result2d_init()
+    physics_intersect_point_result3d_init()
+    physics_intersect_ray_result2d_init()
+    physics_intersect_ray_result3d_init()
+    physics_intersect_shape_result2d_init()
+    physics_intersect_shape_result3d_init()
     physics_material_init()
     physics_point_query_parameters2d_init()
     physics_point_query_parameters3d_init()
@@ -3543,6 +3635,7 @@ init :: proc "contextless" () {
     resource_importer_svg_init()
     resource_importer_scene_init()
     resource_importer_shader_file_init()
+    resource_importer_streamed_texture_init()
     resource_importer_texture_init()
     resource_importer_texture_atlas_init()
     resource_importer_wav_init()
@@ -3558,6 +3651,7 @@ init :: proc "contextless" () {
     rigid_body3d_init()
     root_motion_view_init()
     scene_multiplayer_init()
+    scene_paint2d_editor_init()
     scene_replication_config_init()
     scene_state_init()
     scene_tree_init()
@@ -3638,6 +3732,7 @@ init :: proc "contextless" () {
     stream_peer_tcp_init()
     stream_peer_tls_init()
     stream_peer_uds_init()
+    streamed_texture2d_init()
     style_box_init()
     style_box_empty_init()
     style_box_flat_init()
@@ -3676,6 +3771,7 @@ init :: proc "contextless" () {
     texture_layered_rd_init()
     texture_progress_bar_init()
     texture_rect_init()
+    texture_streaming_init()
     theme_init()
     theme_db_init()
     thread_init()
@@ -3691,6 +3787,7 @@ init :: proc "contextless" () {
     timer_init()
     torus_mesh_init()
     touch_screen_button_init()
+    trail3d_init()
     translation_init()
     translation_domain_init()
     translation_server_init()
@@ -3728,6 +3825,7 @@ init :: proc "contextless" () {
     visible_on_screen_notifier3d_init()
     visual_instance3d_init()
     visual_shader_init()
+    visual_shader_group_init()
     visual_shader_node_init()
     visual_shader_node_billboard_init()
     visual_shader_node_boolean_constant_init()
@@ -3758,7 +3856,10 @@ init :: proc "contextless" () {
     visual_shader_node_frame_init()
     visual_shader_node_fresnel_init()
     visual_shader_node_global_expression_init()
+    visual_shader_node_group_init()
     visual_shader_node_group_base_init()
+    visual_shader_node_group_input_init()
+    visual_shader_node_group_output_init()
     visual_shader_node_if_init()
     visual_shader_node_input_init()
     visual_shader_node_int_constant_init()
@@ -5571,6 +5672,14 @@ singleton_theme_db :: proc "contextless" () -> Theme_Db {
 
     return cast(Theme_Db)__ptr
 }
+singleton_texture_streaming :: proc "contextless" () -> Texture_Streaming {
+    @(static) __ptr: __bindgen_gde.ObjectPtr
+    if __ptr == nil {
+        __ptr = __bindgen_gde.global_get_singleton(&__Texture_Streaming_name)
+    }
+
+    return cast(Texture_Streaming)__ptr
+}
 singleton_editor_interface :: proc "contextless" () -> Editor_Interface {
     @(static) __ptr: __bindgen_gde.ObjectPtr
     if __ptr == nil {
@@ -5752,6 +5861,10 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Animation_Node_Blend_Space2d): return animation_node_blend_space2d_name_ref()
     case typeid_of(Animation_Node_Blend_Tree): return animation_node_blend_tree_name_ref()
     case typeid_of(Animation_Node_Extension): return animation_node_extension_name_ref()
+    case typeid_of(Animation_Node_Observer): return animation_node_observer_name_ref()
+    case typeid_of(Animation_Node_Observer_Blend_Space): return animation_node_observer_blend_space_name_ref()
+    case typeid_of(Animation_Node_Observer_One_Shot): return animation_node_observer_one_shot_name_ref()
+    case typeid_of(Animation_Node_Observer_Transition): return animation_node_observer_transition_name_ref()
     case typeid_of(Animation_Node_One_Shot): return animation_node_one_shot_name_ref()
     case typeid_of(Animation_Node_Output): return animation_node_output_name_ref()
     case typeid_of(Animation_Node_State_Machine): return animation_node_state_machine_name_ref()
@@ -5840,6 +5953,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Bone_Attachment3d): return bone_attachment3d_name_ref()
     case typeid_of(Bone_Constraint3d): return bone_constraint3d_name_ref()
     case typeid_of(Bone_Map): return bone_map_name_ref()
+    case typeid_of(Bone_Space_Adjuster3d): return bone_space_adjuster3d_name_ref()
     case typeid_of(Bone_Twist_Disperser3d): return bone_twist_disperser3d_name_ref()
     case typeid_of(Box_Container): return box_container_name_ref()
     case typeid_of(Box_Mesh): return box_mesh_name_ref()
@@ -6017,6 +6131,8 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Font_File): return font_file_name_ref()
     case typeid_of(Font_Variation): return font_variation_name_ref()
     case typeid_of(Framebuffer_Cache_Rd): return framebuffer_cache_rd_name_ref()
+    case typeid_of(Fuzzy_Search): return fuzzy_search_name_ref()
+    case typeid_of(Fuzzy_Search_Match): return fuzzy_search_match_name_ref()
     case typeid_of(Gd_Extension): return gd_extension_name_ref()
     case typeid_of(Gd_Extension_Manager): return gd_extension_manager_name_ref()
     case typeid_of(Gd_Script): return gd_script_name_ref()
@@ -6144,6 +6260,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Lightmapper_Rd): return lightmapper_rd_name_ref()
     case typeid_of(Limit_Angular_Velocity_Modifier3d): return limit_angular_velocity_modifier3d_name_ref()
     case typeid_of(Line2d): return line2d_name_ref()
+    case typeid_of(Line_Base3d): return line_base3d_name_ref()
     case typeid_of(Line_Edit): return line_edit_name_ref()
     case typeid_of(Link_Button): return link_button_name_ref()
     case typeid_of(Logger): return logger_name_ref()
@@ -6235,6 +6352,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Open_Xr_Dpad_Binding_Modifier): return open_xr_dpad_binding_modifier_name_ref()
     case typeid_of(Open_Xr_Extension_Wrapper): return open_xr_extension_wrapper_name_ref()
     case typeid_of(Open_Xr_Extension_Wrapper_Extension): return open_xr_extension_wrapper_extension_name_ref()
+    case typeid_of(Open_Xr_Foveated_Inset_Viewport): return open_xr_foveated_inset_viewport_name_ref()
     case typeid_of(Open_Xr_Frame_Synthesis_Extension): return open_xr_frame_synthesis_extension_name_ref()
     case typeid_of(Open_Xr_Future_Extension): return open_xr_future_extension_name_ref()
     case typeid_of(Open_Xr_Future_Result): return open_xr_future_result_name_ref()
@@ -6273,6 +6391,9 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Open_Xr_Spatial_Component_Plane_Alignment_List): return open_xr_spatial_component_plane_alignment_list_name_ref()
     case typeid_of(Open_Xr_Spatial_Component_Plane_Semantic_Label_List): return open_xr_spatial_component_plane_semantic_label_list_name_ref()
     case typeid_of(Open_Xr_Spatial_Component_Polygon2d_List): return open_xr_spatial_component_polygon2d_list_name_ref()
+    case typeid_of(Open_Xr_Spatial_Container_Extension): return open_xr_spatial_container_extension_name_ref()
+    case typeid_of(Open_Xr_Spatial_Container_Self_Rendering_Extension): return open_xr_spatial_container_self_rendering_extension_name_ref()
+    case typeid_of(Open_Xr_Spatial_Container_State): return open_xr_spatial_container_state_name_ref()
     case typeid_of(Open_Xr_Spatial_Context_Persistence_Config): return open_xr_spatial_context_persistence_config_name_ref()
     case typeid_of(Open_Xr_Spatial_Entity_Extension): return open_xr_spatial_entity_extension_name_ref()
     case typeid_of(Open_Xr_Spatial_Entity_Tracker): return open_xr_spatial_entity_tracker_name_ref()
@@ -6310,6 +6431,10 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Physical_Sky_Material): return physical_sky_material_name_ref()
     case typeid_of(Physics_Body2d): return physics_body2d_name_ref()
     case typeid_of(Physics_Body3d): return physics_body3d_name_ref()
+    case typeid_of(Physics_Cast_Motion_Result2d): return physics_cast_motion_result2d_name_ref()
+    case typeid_of(Physics_Cast_Motion_Result3d): return physics_cast_motion_result3d_name_ref()
+    case typeid_of(Physics_Collide_Shape_Result2d): return physics_collide_shape_result2d_name_ref()
+    case typeid_of(Physics_Collide_Shape_Result3d): return physics_collide_shape_result3d_name_ref()
     case typeid_of(Physics_Direct_Body_State2d): return physics_direct_body_state2d_name_ref()
     case typeid_of(Physics_Direct_Body_State2d_Extension): return physics_direct_body_state2d_extension_name_ref()
     case typeid_of(Physics_Direct_Body_State3d): return physics_direct_body_state3d_name_ref()
@@ -6318,6 +6443,14 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Physics_Direct_Space_State2d_Extension): return physics_direct_space_state2d_extension_name_ref()
     case typeid_of(Physics_Direct_Space_State3d): return physics_direct_space_state3d_name_ref()
     case typeid_of(Physics_Direct_Space_State3d_Extension): return physics_direct_space_state3d_extension_name_ref()
+    case typeid_of(Physics_Get_Rest_Info_Result2d): return physics_get_rest_info_result2d_name_ref()
+    case typeid_of(Physics_Get_Rest_Info_Result3d): return physics_get_rest_info_result3d_name_ref()
+    case typeid_of(Physics_Intersect_Point_Result2d): return physics_intersect_point_result2d_name_ref()
+    case typeid_of(Physics_Intersect_Point_Result3d): return physics_intersect_point_result3d_name_ref()
+    case typeid_of(Physics_Intersect_Ray_Result2d): return physics_intersect_ray_result2d_name_ref()
+    case typeid_of(Physics_Intersect_Ray_Result3d): return physics_intersect_ray_result3d_name_ref()
+    case typeid_of(Physics_Intersect_Shape_Result2d): return physics_intersect_shape_result2d_name_ref()
+    case typeid_of(Physics_Intersect_Shape_Result3d): return physics_intersect_shape_result3d_name_ref()
     case typeid_of(Physics_Material): return physics_material_name_ref()
     case typeid_of(Physics_Point_Query_Parameters2d): return physics_point_query_parameters2d_name_ref()
     case typeid_of(Physics_Point_Query_Parameters3d): return physics_point_query_parameters3d_name_ref()
@@ -6424,6 +6557,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Resource_Importer_Svg): return resource_importer_svg_name_ref()
     case typeid_of(Resource_Importer_Scene): return resource_importer_scene_name_ref()
     case typeid_of(Resource_Importer_Shader_File): return resource_importer_shader_file_name_ref()
+    case typeid_of(Resource_Importer_Streamed_Texture): return resource_importer_streamed_texture_name_ref()
     case typeid_of(Resource_Importer_Texture): return resource_importer_texture_name_ref()
     case typeid_of(Resource_Importer_Texture_Atlas): return resource_importer_texture_atlas_name_ref()
     case typeid_of(Resource_Importer_Wav): return resource_importer_wav_name_ref()
@@ -6439,6 +6573,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Rigid_Body3d): return rigid_body3d_name_ref()
     case typeid_of(Root_Motion_View): return root_motion_view_name_ref()
     case typeid_of(Scene_Multiplayer): return scene_multiplayer_name_ref()
+    case typeid_of(Scene_Paint2d_Editor): return scene_paint2d_editor_name_ref()
     case typeid_of(Scene_Replication_Config): return scene_replication_config_name_ref()
     case typeid_of(Scene_State): return scene_state_name_ref()
     case typeid_of(Scene_Tree): return scene_tree_name_ref()
@@ -6519,6 +6654,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Stream_Peer_Tcp): return stream_peer_tcp_name_ref()
     case typeid_of(Stream_Peer_Tls): return stream_peer_tls_name_ref()
     case typeid_of(Stream_Peer_Uds): return stream_peer_uds_name_ref()
+    case typeid_of(Streamed_Texture2d): return streamed_texture2d_name_ref()
     case typeid_of(Style_Box): return style_box_name_ref()
     case typeid_of(Style_Box_Empty): return style_box_empty_name_ref()
     case typeid_of(Style_Box_Flat): return style_box_flat_name_ref()
@@ -6557,6 +6693,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Texture_Layered_Rd): return texture_layered_rd_name_ref()
     case typeid_of(Texture_Progress_Bar): return texture_progress_bar_name_ref()
     case typeid_of(Texture_Rect): return texture_rect_name_ref()
+    case typeid_of(Texture_Streaming): return texture_streaming_name_ref()
     case typeid_of(Theme): return theme_name_ref()
     case typeid_of(Theme_Db): return theme_db_name_ref()
     case typeid_of(Thread): return thread_name_ref()
@@ -6572,6 +6709,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Timer): return timer_name_ref()
     case typeid_of(Torus_Mesh): return torus_mesh_name_ref()
     case typeid_of(Touch_Screen_Button): return touch_screen_button_name_ref()
+    case typeid_of(Trail3d): return trail3d_name_ref()
     case typeid_of(Translation): return translation_name_ref()
     case typeid_of(Translation_Domain): return translation_domain_name_ref()
     case typeid_of(Translation_Server): return translation_server_name_ref()
@@ -6609,6 +6747,7 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Visible_On_Screen_Notifier3d): return visible_on_screen_notifier3d_name_ref()
     case typeid_of(Visual_Instance3d): return visual_instance3d_name_ref()
     case typeid_of(Visual_Shader): return visual_shader_name_ref()
+    case typeid_of(Visual_Shader_Group): return visual_shader_group_name_ref()
     case typeid_of(Visual_Shader_Node): return visual_shader_node_name_ref()
     case typeid_of(Visual_Shader_Node_Billboard): return visual_shader_node_billboard_name_ref()
     case typeid_of(Visual_Shader_Node_Boolean_Constant): return visual_shader_node_boolean_constant_name_ref()
@@ -6639,7 +6778,10 @@ class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     case typeid_of(Visual_Shader_Node_Frame): return visual_shader_node_frame_name_ref()
     case typeid_of(Visual_Shader_Node_Fresnel): return visual_shader_node_fresnel_name_ref()
     case typeid_of(Visual_Shader_Node_Global_Expression): return visual_shader_node_global_expression_name_ref()
+    case typeid_of(Visual_Shader_Node_Group): return visual_shader_node_group_name_ref()
     case typeid_of(Visual_Shader_Node_Group_Base): return visual_shader_node_group_base_name_ref()
+    case typeid_of(Visual_Shader_Node_Group_Input): return visual_shader_node_group_input_name_ref()
+    case typeid_of(Visual_Shader_Node_Group_Output): return visual_shader_node_group_output_name_ref()
     case typeid_of(Visual_Shader_Node_If): return visual_shader_node_if_name_ref()
     case typeid_of(Visual_Shader_Node_Input): return visual_shader_node_input_name_ref()
     case typeid_of(Visual_Shader_Node_Int_Constant): return visual_shader_node_int_constant_name_ref()
@@ -7046,6 +7188,8 @@ __Resource_Uid_name: String_Name
 __Worker_Thread_Pool_name: String_Name
 @(private="file")
 __Theme_Db_name: String_Name
+@(private="file")
+__Texture_Streaming_name: String_Name
 @(private="file")
 __Editor_Interface_name: String_Name
 @(private="file")

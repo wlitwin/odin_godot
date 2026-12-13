@@ -266,42 +266,6 @@ gd_script_text_document_references :: proc "contextless" (
     return
 }
 
-gd_script_text_document_foldingRange :: proc "contextless" (
-    self: Gd_Script_Text_Document,
-    params_: Dictionary,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("foldingRange", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3877611628)
-    }
-    self := self
-    params_ := params_
-    args := []__bindgen_gde.TypePtr {
-        &params_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-gd_script_text_document_codeLens :: proc "contextless" (
-    self: Gd_Script_Text_Document,
-    params_: Dictionary,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("codeLens", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3877611628)
-    }
-    self := self
-    params_ := params_
-    args := []__bindgen_gde.TypePtr {
-        &params_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 gd_script_text_document_documentLink :: proc "contextless" (
     self: Gd_Script_Text_Document,
     params_: Dictionary,
@@ -309,24 +273,6 @@ gd_script_text_document_documentLink :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("documentLink", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3877611628)
-    }
-    self := self
-    params_ := params_
-    args := []__bindgen_gde.TypePtr {
-        &params_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-gd_script_text_document_colorPresentation :: proc "contextless" (
-    self: Gd_Script_Text_Document,
-    params_: Dictionary,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("colorPresentation", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3877611628)
     }
     self := self

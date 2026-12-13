@@ -11,6 +11,7 @@ Display_Server_Constants :: enum {
     MAIN_WINDOW_ID = 0,
     INVALID_WINDOW_ID = -1,
     INVALID_INDICATOR_ID = -1,
+    INVALID_NOTIFICATION_ID = -1,
 }
 Display_Server_Feature :: enum int {
     Feature_Global_Menu = 0,
@@ -49,6 +50,7 @@ Display_Server_Feature :: enum int {
     Feature_Accessibility_Screen_Reader = 34,
     Feature_Hdr_Output = 35,
     Feature_Pip_Mode = 36,
+    Feature_Embedded = 37,
 }
 Display_Server_Accessibility_Role :: enum int {
     Role_Unknown = 0,
@@ -177,6 +179,11 @@ Display_Server_Screen_Orientation :: enum int {
     Screen_Sensor_Portrait = 5,
     Screen_Sensor = 6,
 }
+Display_Server_Sensor_Orientation :: enum int {
+    Sensor_Orientation_Undefined = 0,
+    Sensor_Orientation_Portrait = 1,
+    Sensor_Orientation_Landscape = 2,
+}
 Display_Server_Virtual_Keyboard_Type :: enum int {
     Keyboard_Type_Default = 0,
     Keyboard_Type_Multiline = 1,
@@ -266,6 +273,11 @@ Display_Server_Window_Resize_Edge :: enum int {
     Window_Edge_Bottom = 6,
     Window_Edge_Bottom_Right = 7,
     Window_Edge_Max = 8,
+}
+Display_Server_Notification_Status :: enum int {
+    Notification_Activated = 0,
+    Notification_Dismissed = 1,
+    Notification_Failed = 2,
 }
 Display_Server_V_Sync_Mode :: enum int {
     Vsync_Disabled = 0,
@@ -2016,14 +2028,17 @@ display_server_clipboard_get_primary :: proc "contextless" (
 
 display_server_get_display_cutouts :: proc "contextless" (
     self: Display_Server,
+    screen_: Int,
 ) -> (ret: Typed_Array(Rect2)) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_display_cutouts", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3995934104)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1388654637)
     }
     self := self
+    screen_ := screen_
     args := []__bindgen_gde.TypePtr {
+        &screen_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
@@ -2031,14 +2046,17 @@ display_server_get_display_cutouts :: proc "contextless" (
 
 display_server_get_display_safe_area :: proc "contextless" (
     self: Display_Server,
+    screen_: Int,
 ) -> (ret: Rect2i) {
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_display_safe_area", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 410525958)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2439012528)
     }
     self := self
+    screen_ := screen_
     args := []__bindgen_gde.TypePtr {
+        &screen_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
@@ -3226,6 +3244,26 @@ display_server_window_set_ime_position :: proc "contextless" (
     window_id_ := window_id_
     args := []__bindgen_gde.TypePtr {
         &position_,
+        &window_id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+display_server_window_set_ime_rect :: proc "contextless" (
+    self: Display_Server,
+    rect_: Rect2i,
+    window_id_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("window_set_ime_rect", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2829673102)
+    }
+    self := self
+    rect_ := rect_
+    window_id_ := window_id_
+    args := []__bindgen_gde.TypePtr {
+        &rect_,
         &window_id_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
@@ -5308,6 +5346,52 @@ display_server_cursor_set_custom_image :: proc "contextless" (
         &cursor_,
         &shape_,
         &hotspot_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+display_server_send_toast_notification :: proc "contextless" (
+    self: Display_Server,
+    title_: String,
+    text_: String,
+    image_: Texture2d,
+    callback_: Callable,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("send_toast_notification", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3914862447)
+    }
+    self := self
+    title_ := title_
+    text_ := text_
+    image_ := image_
+    callback_ := callback_
+    args := []__bindgen_gde.TypePtr {
+        &title_,
+        &text_,
+        &image_,
+        &callback_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
+display_server_hide_toast_notification :: proc "contextless" (
+    self: Display_Server,
+    id_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("hide_toast_notification", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    id_ := id_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

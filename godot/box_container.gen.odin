@@ -127,10 +127,45 @@ box_container_is_vertical :: proc "contextless" (
     return
 }
 
+box_container_set_reverse_sort :: proc "contextless" (
+    self: Box_Container,
+    reverse_sort_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_reverse_sort", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    reverse_sort_ := reverse_sort_
+    args := []__bindgen_gde.TypePtr {
+        &reverse_sort_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+box_container_is_reverse_sort :: proc "contextless" (
+    self: Box_Container,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_reverse_sort", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 box_container_get_vertical :: proc "contextless" (self: Box_Container) -> Bool {
     return box_container_is_vertical(self)
+}
+box_container_get_reverse_sort :: proc "contextless" (self: Box_Container) -> Bool {
+    return box_container_is_reverse_sort(self)
 }
 
 // Only interns the class StringName (used for object construction and as the

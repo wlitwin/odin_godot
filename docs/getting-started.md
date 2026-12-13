@@ -7,7 +7,7 @@ and prebuilt core; your game supplies the scripts.
 ## Start with the installed addon
 
 1. [Install `addons/odin_godot/`](distribution.md#install-into-a-godot-project)
-   and the Odin compiler required by that addon. Open the project in Godot 4.7.x.
+   and the Odin compiler required by that addon. Open the project in Godot 4.8.x.
 2. Choose **Project → Tools → Set Up Odin Scripts**. This creates
    `res://scripts/hello.odin`; an existing scripts directory is left untouched.
 3. Choose **Project → Tools → Build Odin Scripts**. If the compiler cannot be
@@ -39,8 +39,8 @@ this path when developing the SDK or building a game against a source checkout.
 ## 1. Install the toolchain (Nix)
 
 The Nix flake pins Odin, the `ols` language server, LLVM/lld, Emscripten, and
-Node, and configures `$GODOT` for Godot 4.7.1. Install
-[Nix with flakes enabled](https://nixos.org/) and Godot 4.7.x first.
+Node, and configures `$GODOT` for Godot 4.8. Install
+[Nix with flakes enabled](https://nixos.org/) and Godot 4.8.x first.
 
 ```sh
 cd /path/to/odin_godot
@@ -48,7 +48,7 @@ nix develop                    # drops you in the toolchain shell
 ```
 
 ```
-odin_godot dev shell  (target: Godot 4.7.1 stable)
+odin_godot dev shell  (target: Godot 4.8 stable)
   odin:  /nix/store/.../odin  dev-2026-04
   emcc:  /nix/store/.../emcc
   godot: /Applications/Godot.app/Contents/MacOS/Godot
@@ -62,7 +62,7 @@ odin version
 "$GODOT" --headless --version
 ```
 
-The commands should print the pinned compiler version and Godot 4.7.1. To build
+The commands should print the pinned compiler version and Godot 4.8. To build
 a complete visible scene from an empty project, follow
 [Your first Odin scene](scripting/first-scene.md).
 
@@ -88,7 +88,7 @@ Create `odin_godot.gdextension` at the project root using the manifest from
 ```ini
 [configuration]
 entry_symbol = "odin_godot_init"
-compatibility_minimum = "4.6"
+compatibility_minimum = "4.8"
 
 [libraries]
 macos.debug = "res://bin/libodin_godot.dylib"

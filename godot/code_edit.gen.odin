@@ -57,58 +57,6 @@ new_code_edit :: proc "contextless" () -> Code_Edit {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-code_edit__confirm_code_completion :: proc "contextless" (
-    self: Code_Edit,
-    replace_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_confirm_code_completion", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    replace_ := replace_
-    args := []__bindgen_gde.TypePtr {
-        &replace_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-code_edit__request_code_completion :: proc "contextless" (
-    self: Code_Edit,
-    force_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_request_code_completion", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    force_ := force_
-    args := []__bindgen_gde.TypePtr {
-        &force_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-code_edit__filter_code_completion_candidates :: proc "contextless" (
-    self: Code_Edit,
-    candidates_: Typed_Array(Dictionary),
-) -> (ret: Typed_Array(Dictionary)) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_filter_code_completion_candidates", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2560709669)
-    }
-    self := self
-    candidates_ := candidates_
-    args := []__bindgen_gde.TypePtr {
-        &candidates_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 code_edit_set_indent_size :: proc "contextless" (
     self: Code_Edit,
     size_: Int,
@@ -2020,6 +1968,58 @@ code_edit_duplicate_lines :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+code_edit__confirm_code_completion :: proc "contextless" (
+    self: Code_Edit,
+    replace_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_confirm_code_completion", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    replace_ := replace_
+    args := []__bindgen_gde.TypePtr {
+        &replace_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+code_edit__request_code_completion :: proc "contextless" (
+    self: Code_Edit,
+    force_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_request_code_completion", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    force_ := force_
+    args := []__bindgen_gde.TypePtr {
+        &force_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+code_edit__filter_code_completion_candidates :: proc "contextless" (
+    self: Code_Edit,
+    candidates_: Typed_Array(Dictionary),
+) -> (ret: Typed_Array(Dictionary)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_filter_code_completion_candidates", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2560709669)
+    }
+    self := self
+    candidates_ := candidates_
+    args := []__bindgen_gde.TypePtr {
+        &candidates_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 

@@ -21,6 +21,8 @@ Animation_Interpolation_Type :: enum int {
     Interpolation_Cubic = 2,
     Interpolation_Linear_Angle = 3,
     Interpolation_Cubic_Angle = 4,
+    Interpolation_Makima = 5,
+    Interpolation_Makima_Angle = 6,
 }
 Animation_Update_Mode :: enum int {
     Update_Continuous = 0,

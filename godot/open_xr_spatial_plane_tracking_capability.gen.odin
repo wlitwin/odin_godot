@@ -83,6 +83,55 @@ open_xr_spatial_plane_tracking_capability_start_entity_discovery :: proc "contex
     return
 }
 
+open_xr_spatial_plane_tracking_capability_get_built_in_tracking_state :: proc "contextless" (
+    self: Open_Xr_Spatial_Plane_Tracking_Capability,
+) -> (ret: Open_Xr_Spatial_Entity_Extension_Tracking_State) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_built_in_tracking_state", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 434811308)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = Open_Xr_Spatial_Entity_Extension_Tracking_State(__return_storage)
+    return
+}
+
+open_xr_spatial_plane_tracking_capability_start_built_in_tracking :: proc "contextless" (
+    self: Open_Xr_Spatial_Plane_Tracking_Capability,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("start_built_in_tracking", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2240911060)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+open_xr_spatial_plane_tracking_capability_stop_built_in_tracking :: proc "contextless" (
+    self: Open_Xr_Spatial_Plane_Tracking_Capability,
+    clear_trackers_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("stop_built_in_tracking", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3216645846)
+    }
+    self := self
+    clear_trackers_ := clear_trackers_
+    args := []__bindgen_gde.TypePtr {
+        &clear_trackers_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 
 // properties
 

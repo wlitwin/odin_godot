@@ -38,63 +38,6 @@ new_physics_server3d_rendering_server_handler :: proc "contextless" () -> Physic
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-physics_server3d_rendering_server_handler__set_vertex :: proc "contextless" (
-    self: Physics_Server3d_Rendering_Server_Handler,
-    vertex_id_: Int,
-    vertex_: Vector3,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_vertex", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1530502735)
-    }
-    self := self
-    vertex_id_ := vertex_id_
-    vertex_ := vertex_
-    args := []__bindgen_gde.TypePtr {
-        &vertex_id_,
-        &vertex_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-physics_server3d_rendering_server_handler__set_normal :: proc "contextless" (
-    self: Physics_Server3d_Rendering_Server_Handler,
-    vertex_id_: Int,
-    normal_: Vector3,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_normal", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1530502735)
-    }
-    self := self
-    vertex_id_ := vertex_id_
-    normal_ := normal_
-    args := []__bindgen_gde.TypePtr {
-        &vertex_id_,
-        &normal_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-physics_server3d_rendering_server_handler__set_aabb :: proc "contextless" (
-    self: Physics_Server3d_Rendering_Server_Handler,
-    aabb_: Aabb,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_set_aabb", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 259215842)
-    }
-    self := self
-    aabb_ := aabb_
-    args := []__bindgen_gde.TypePtr {
-        &aabb_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 physics_server3d_rendering_server_handler_set_vertex :: proc "contextless" (
     self: Physics_Server3d_Rendering_Server_Handler,
     vertex_id_: Int,
@@ -142,6 +85,63 @@ physics_server3d_rendering_server_handler_set_aabb :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("set_aabb", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 259215842)
+    }
+    self := self
+    aabb_ := aabb_
+    args := []__bindgen_gde.TypePtr {
+        &aabb_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+physics_server3d_rendering_server_handler__set_vertex :: proc "contextless" (
+    self: Physics_Server3d_Rendering_Server_Handler,
+    vertex_id_: Int,
+    vertex_: Vector3,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_vertex", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1530502735)
+    }
+    self := self
+    vertex_id_ := vertex_id_
+    vertex_ := vertex_
+    args := []__bindgen_gde.TypePtr {
+        &vertex_id_,
+        &vertex_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+physics_server3d_rendering_server_handler__set_normal :: proc "contextless" (
+    self: Physics_Server3d_Rendering_Server_Handler,
+    vertex_id_: Int,
+    normal_: Vector3,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_normal", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1530502735)
+    }
+    self := self
+    vertex_id_ := vertex_id_
+    normal_ := normal_
+    args := []__bindgen_gde.TypePtr {
+        &vertex_id_,
+        &normal_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+physics_server3d_rendering_server_handler__set_aabb :: proc "contextless" (
+    self: Physics_Server3d_Rendering_Server_Handler,
+    aabb_: Aabb,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_set_aabb", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 259215842)
     }
     self := self

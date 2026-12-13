@@ -38,23 +38,6 @@ new_range :: proc "contextless" () -> Range {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-range__value_changed :: proc "contextless" (
-    self: Range,
-    new_value_: f64,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_value_changed", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
-    }
-    self := self
-    new_value_ := new_value_
-    args := []__bindgen_gde.TypePtr {
-        &new_value_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 range_get_value :: proc "contextless" (
     self: Range,
 ) -> (ret: f64) {
@@ -419,6 +402,23 @@ range_unshare :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+range__value_changed :: proc "contextless" (
+    self: Range,
+    new_value_: f64,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_value_changed", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 373806689)
+    }
+    self := self
+    new_value_ := new_value_
+    args := []__bindgen_gde.TypePtr {
+        &new_value_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

@@ -38,80 +38,6 @@ new_style_box :: proc "contextless" () -> Style_Box {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-style_box__draw :: proc "contextless" (
-    self: Style_Box,
-    to_canvas_item_: Rid,
-    rect_: Rect2,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_draw", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2275962004)
-    }
-    self := self
-    to_canvas_item_ := to_canvas_item_
-    rect_ := rect_
-    args := []__bindgen_gde.TypePtr {
-        &to_canvas_item_,
-        &rect_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-style_box__get_draw_rect :: proc "contextless" (
-    self: Style_Box,
-    rect_: Rect2,
-) -> (ret: Rect2) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_draw_rect", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 408950903)
-    }
-    self := self
-    rect_ := rect_
-    args := []__bindgen_gde.TypePtr {
-        &rect_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-style_box__get_minimum_size :: proc "contextless" (
-    self: Style_Box,
-) -> (ret: Vector2) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_minimum_size", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-style_box__test_mask :: proc "contextless" (
-    self: Style_Box,
-    point_: Vector2,
-    rect_: Rect2,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_test_mask", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3735564539)
-    }
-    self := self
-    point_ := point_
-    rect_ := rect_
-    args := []__bindgen_gde.TypePtr {
-        &point_,
-        &rect_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 style_box_get_minimum_size :: proc "contextless" (
     self: Style_Box,
 ) -> (ret: Vector2) {
@@ -258,6 +184,80 @@ style_box_test_mask :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("test_mask", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3735564539)
+    }
+    self := self
+    point_ := point_
+    rect_ := rect_
+    args := []__bindgen_gde.TypePtr {
+        &point_,
+        &rect_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+style_box__draw :: proc "contextless" (
+    self: Style_Box,
+    to_canvas_item_: Rid,
+    rect_: Rect2,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_draw", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2275962004)
+    }
+    self := self
+    to_canvas_item_ := to_canvas_item_
+    rect_ := rect_
+    args := []__bindgen_gde.TypePtr {
+        &to_canvas_item_,
+        &rect_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+style_box__get_draw_rect :: proc "contextless" (
+    self: Style_Box,
+    rect_: Rect2,
+) -> (ret: Rect2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_draw_rect", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 408950903)
+    }
+    self := self
+    rect_ := rect_
+    args := []__bindgen_gde.TypePtr {
+        &rect_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+style_box__get_minimum_size :: proc "contextless" (
+    self: Style_Box,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_minimum_size", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3341600327)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+style_box__test_mask :: proc "contextless" (
+    self: Style_Box,
+    point_: Vector2,
+    rect_: Rect2,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_test_mask", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3735564539)
     }
     self := self

@@ -27,13 +27,16 @@ Generic6dof_Joint3d_Param :: enum int {
     Param_Angular_Spring_Stiffness = 19,
     Param_Angular_Spring_Damping = 20,
     Param_Angular_Spring_Equilibrium_Point = 21,
-    Param_Max = 22,
+    Param_Linear_Drive_Force_Limit = 22,
+    Param_Angular_Drive_Torque_Limit = 23,
+    Param_Max = 24,
 }
 Generic6dof_Joint3d_Flag :: enum int {
     Flag_Enable_Linear_Limit = 0,
     Flag_Enable_Angular_Limit = 1,
     Flag_Enable_Linear_Spring = 3,
     Flag_Enable_Angular_Spring = 2,
+    Flag_Enable_Angular_Motor = 4,
     Flag_Enable_Motor = 4,
     Flag_Enable_Linear_Motor = 5,
     Flag_Max = 6,
@@ -298,6 +301,67 @@ generic6dof_joint3d_get_flag_z :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
+}
+
+generic6dof_joint3d_set_angular_target_rotation :: proc "contextless" (
+    self: Generic6dof_Joint3d,
+    target_rotation_: Quaternion,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1727505552)
+    }
+    self := self
+    target_rotation_ := target_rotation_
+    args := []__bindgen_gde.TypePtr {
+        &target_rotation_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+generic6dof_joint3d_get_angular_target_rotation :: proc "contextless" (
+    self: Generic6dof_Joint3d,
+) -> (ret: Quaternion) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1222331677)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+generic6dof_joint3d_has_target_rotation :: proc "contextless" (
+    self: Generic6dof_Joint3d,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("has_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+generic6dof_joint3d_clear_angular_target_rotation :: proc "contextless" (
+    self: Generic6dof_Joint3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("clear_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

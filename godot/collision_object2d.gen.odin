@@ -43,91 +43,6 @@ new_collision_object2d :: proc "contextless" () -> Collision_Object2d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-collision_object2d__input_event :: proc "contextless" (
-    self: Collision_Object2d,
-    viewport_: Viewport,
-    event_: Input_Event,
-    shape_idx_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_input_event", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1847696837)
-    }
-    self := self
-    viewport_ := viewport_
-    event_ := event_
-    shape_idx_ := shape_idx_
-    args := []__bindgen_gde.TypePtr {
-        &viewport_,
-        &event_,
-        &shape_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object2d__mouse_enter :: proc "contextless" (
-    self: Collision_Object2d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_enter", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object2d__mouse_exit :: proc "contextless" (
-    self: Collision_Object2d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_exit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object2d__mouse_shape_enter :: proc "contextless" (
-    self: Collision_Object2d,
-    shape_idx_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_shape_enter", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    shape_idx_ := shape_idx_
-    args := []__bindgen_gde.TypePtr {
-        &shape_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object2d__mouse_shape_exit :: proc "contextless" (
-    self: Collision_Object2d,
-    shape_idx_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_shape_exit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
-    }
-    self := self
-    shape_idx_ := shape_idx_
-    args := []__bindgen_gde.TypePtr {
-        &shape_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 collision_object2d_get_rid :: proc "contextless" (
     self: Collision_Object2d,
 ) -> (ret: Rid) {
@@ -784,6 +699,91 @@ collision_object2d_shape_find_owner :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = u32(__return_storage)
     return
+}
+
+collision_object2d__input_event :: proc "contextless" (
+    self: Collision_Object2d,
+    viewport_: Viewport,
+    event_: Input_Event,
+    shape_idx_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_input_event", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1847696837)
+    }
+    self := self
+    viewport_ := viewport_
+    event_ := event_
+    shape_idx_ := shape_idx_
+    args := []__bindgen_gde.TypePtr {
+        &viewport_,
+        &event_,
+        &shape_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object2d__mouse_enter :: proc "contextless" (
+    self: Collision_Object2d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_enter", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object2d__mouse_exit :: proc "contextless" (
+    self: Collision_Object2d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_exit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object2d__mouse_shape_enter :: proc "contextless" (
+    self: Collision_Object2d,
+    shape_idx_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_shape_enter", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    shape_idx_ := shape_idx_
+    args := []__bindgen_gde.TypePtr {
+        &shape_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object2d__mouse_shape_exit :: proc "contextless" (
+    self: Collision_Object2d,
+    shape_idx_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_shape_exit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1286410249)
+    }
+    self := self
+    shape_idx_ := shape_idx_
+    args := []__bindgen_gde.TypePtr {
+        &shape_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

@@ -5,7 +5,7 @@ import __bindgen_gde "godot:gdext"
 Xr_Server_Constants :: enum {
 }
 Xr_Server_Tracker_Type :: enum int {
-    Tracker_Head = 1,
+    Tracker_Camera = 1,
     Tracker_Controller = 2,
     Tracker_Basestation = 4,
     Tracker_Anchor = 8,
@@ -15,6 +15,7 @@ Xr_Server_Tracker_Type :: enum int {
     Tracker_Any_Known = 127,
     Tracker_Unknown = 128,
     Tracker_Any = 255,
+    Tracker_Head = 1,
 }
 Xr_Server_Rotation_Mode :: enum int {
     Reset_Full_Rotation = 0,
@@ -377,6 +378,51 @@ xr_server_get_tracker :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("get_tracker", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 147382240)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_server_get_camera_projections :: proc "contextless" (
+    self: Xr_Server,
+    tracker_name_: String_Name,
+    aspect_: f64,
+    near_: f64,
+    far_: f64,
+) -> (ret: Typed_Array(Projection)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_camera_projections", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2969235509)
+    }
+    self := self
+    tracker_name_ := tracker_name_
+    aspect_ := aspect_
+    near_ := near_
+    far_ := far_
+    args := []__bindgen_gde.TypePtr {
+        &tracker_name_,
+        &aspect_,
+        &near_,
+        &far_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+xr_server_get_camera_offsets :: proc "contextless" (
+    self: Xr_Server,
+    tracker_name_: String_Name,
+) -> (ret: Typed_Array(Transform3d)) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_camera_offsets", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 689397652)
     }
     self := self
     tracker_name_ := tracker_name_

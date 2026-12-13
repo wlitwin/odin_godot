@@ -2,7 +2,7 @@
 
 Create a desktop Godot project with one torch for sale. Clicking **Buy a torch** spends one gem, puts the torch in the buyer's bag, and plays a sound. You can then take the same working game through either [the Kit conversion](../kit/contested-shop.md) or [the Replay conversion](../replay/predicted-shop.md). Each path gives the complete files you need.
 
-Use Godot 4.7.1, the Odin compiler for your SDK build, and a working native linker. The commands below use Bash. Set `GODOT` to the full path of the Godot executable. If you need to set up the toolchain, follow [Getting started](../getting-started.md).
+Use Godot 4.8, the Odin compiler for your SDK build, and a working native linker. The commands below use Bash. Set `GODOT` to the full path of the Godot executable. If you need to set up the toolchain, follow [Getting started](../getting-started.md).
 
 ## 1. Create the project directory
 

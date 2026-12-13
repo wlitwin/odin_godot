@@ -17,10 +17,10 @@ import zipfile
 ASSETS = {
     "odin": ("https://github.com/odin-lang/Odin/releases/download/dev-2026-04/odin-linux-amd64-dev-2026-04.tar.gz",
              "8bfa62d459f505609cd0343746b4116f3e6866eb2d5b4b91bb8365db72f04e47"),
-    "godot": ("https://github.com/godotengine/godot-builds/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip",
-              "c7ff14fd28472c8d4f193043de30278dcf7e5241a1dcf7566b02e27addaa33ba"),
-    "templates": ("https://github.com/godotengine/godot-builds/releases/download/4.7.1-stable/Godot_v4.7.1-stable_export_templates.tpz",
-                  "86409db6200b6f8fd3230989c2d2002851f3dd18acf11d7bdbafddf5a0dd0f72"),
+    "godot": ("https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip",
+              "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893"),
+    "templates": ("https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz",
+                  "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78"),
 }
 
 
@@ -166,8 +166,8 @@ def main():
             report["assets"][name] = {"url": url, "path": str(path), "sha256": sha(path), "bytes": path.stat().st_size}
         unpack = tools / "odin-unpack"
         godot_dir = tools / "godot"
-        binary_name = "Godot_v4.7.1-stable_linux.x86_64"
-        templates = Path(os.environ["XDG_DATA_HOME"]) / "godot/export_templates/4.7.1.stable"
+        binary_name = "Godot_v4.8-stable_linux.x86_64"
+        templates = Path(os.environ["XDG_DATA_HOME"]) / "godot/export_templates/4.8.stable"
         if not args.verify_only:
             unpack.mkdir(exist_ok=False)
             with tarfile.open(report["assets"]["odin"]["path"]) as archive:
@@ -193,14 +193,14 @@ def main():
             templates.mkdir(parents=True, exist_ok=False)
             with zipfile.ZipFile(report["assets"]["templates"]["path"]) as archive:
                 version = archive.read("templates/version.txt").decode().strip()
-                if version != "4.7.1.stable":
+                if version != "4.8.stable":
                     raise RuntimeError("matching export template version differs: " + version)
                 for name in ["linux_debug.x86_64", "linux_release.x86_64", "version.txt"]:
                     target = templates / name
                     target.write_bytes(archive.read("templates/" + name))
                     if name != "version.txt":
                         target.chmod(0o755)
-        if (templates / "version.txt").read_text().strip() != "4.7.1.stable":
+        if (templates / "version.txt").read_text().strip() != "4.8.stable":
             raise RuntimeError("installed template version differs")
         odin = tools / "odin/odin"
         godot = godot_dir / binary_name
@@ -219,7 +219,7 @@ def main():
         report["commands"].append(dependencies(godot, allow_static=False))
         odin_version = report["commands"][7]["output"]
         godot_version = report["commands"][8]["output"]
-        if "dev-2026-04" not in odin_version or "4.7.1.stable.official.a13da4feb" not in godot_version:
+        if "dev-2026-04" not in odin_version or "4.8.stable.official.6b1d9928d" not in godot_version:
             raise RuntimeError("actual compiler/editor version differs")
         report["result"] = "PASS"
     except Exception as exc:

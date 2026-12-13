@@ -138,7 +138,8 @@ Rendering_Server_Light_Param :: enum int {
     Light_Param_Shadow_Blur = 18,
     Light_Param_Transmittance_Bias = 19,
     Light_Param_Intensity = 20,
-    Light_Param_Max = 21,
+    Light_Param_Contact_Shadow_Blur = 21,
+    Light_Param_Max = 22,
 }
 Rendering_Server_Light_Bake_Mode :: enum int {
     Light_Bake_Disabled = 0,
@@ -685,6 +686,7 @@ Rendering_Server_Array_Format :: enum i64 {
     Array_Flag_Use_8_Bone_Weights = 134217728,
     Array_Flag_Uses_Empty_Vertex_Array = 268435456,
     Array_Flag_Compress_Attributes = 536870912,
+    Array_Flag_Use_Storage_Buffer = 1073741824,
     Array_Flag_Format_Version_Base = 35,
     Array_Flag_Format_Version_Shift = 35,
     Array_Flag_Format_Version_1 = 0,
@@ -1124,6 +1126,26 @@ rendering_server_texture_replace :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("texture_replace", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 395945892)
+    }
+    self := self
+    texture_ := texture_
+    by_texture_ := by_texture_
+    args := []__bindgen_gde.TypePtr {
+        &texture_,
+        &by_texture_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rendering_server_texture_replace_compatible :: proc "contextless" (
+    self: Rendering_Server,
+    texture_: Rid,
+    by_texture_: Rid,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("texture_replace_compatible", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 395945892)
     }
     self := self
@@ -2193,6 +2215,90 @@ rendering_server_mesh_surface_update_index_region :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+rendering_server_mesh_surface_get_vertex_buffer_rd_rid :: proc "contextless" (
+    self: Rendering_Server,
+    mesh_: Rid,
+    surface_: Int,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mesh_surface_get_vertex_buffer_rd_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1066463050)
+    }
+    self := self
+    mesh_ := mesh_
+    surface_ := surface_
+    args := []__bindgen_gde.TypePtr {
+        &mesh_,
+        &surface_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rendering_server_mesh_surface_get_attribute_buffer_rd_rid :: proc "contextless" (
+    self: Rendering_Server,
+    mesh_: Rid,
+    surface_: Int,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mesh_surface_get_attribute_buffer_rd_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1066463050)
+    }
+    self := self
+    mesh_ := mesh_
+    surface_ := surface_
+    args := []__bindgen_gde.TypePtr {
+        &mesh_,
+        &surface_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rendering_server_mesh_surface_get_skin_buffer_rd_rid :: proc "contextless" (
+    self: Rendering_Server,
+    mesh_: Rid,
+    surface_: Int,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mesh_surface_get_skin_buffer_rd_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1066463050)
+    }
+    self := self
+    mesh_ := mesh_
+    surface_ := surface_
+    args := []__bindgen_gde.TypePtr {
+        &mesh_,
+        &surface_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+rendering_server_mesh_surface_get_index_buffer_rd_rid :: proc "contextless" (
+    self: Rendering_Server,
+    mesh_: Rid,
+    surface_: Int,
+) -> (ret: Rid) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mesh_surface_get_index_buffer_rd_rid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1066463050)
+    }
+    self := self
+    mesh_ := mesh_
+    surface_ := surface_
+    args := []__bindgen_gde.TypePtr {
+        &mesh_,
+        &surface_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 rendering_server_mesh_set_shadow_mesh :: proc "contextless" (
     self: Rendering_Server,
     mesh_: Rid,
@@ -3218,6 +3324,26 @@ rendering_server_light_set_max_sdfgi_cascade :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
         &light_,
         &cascade_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rendering_server_light_set_allow_contact_shadows :: proc "contextless" (
+    self: Rendering_Server,
+    light_: Rid,
+    enable_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("light_set_allow_contact_shadows", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1265174801)
+    }
+    self := self
+    light_ := light_
+    enable_ := enable_
+    args := []__bindgen_gde.TypePtr {
+        &light_,
+        &enable_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
@@ -5799,6 +5925,29 @@ rendering_server_camera_set_frustum :: proc "contextless" (
         &offset_,
         &z_near_,
         &z_far_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+rendering_server_camera_set_xr_projections :: proc "contextless" (
+    self: Rendering_Server,
+    camera_: Rid,
+    projections_: Typed_Array(Projection),
+    offsets_: Typed_Array(Transform3d),
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("camera_set_xr_projections", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1352140595)
+    }
+    self := self
+    camera_ := camera_
+    projections_ := projections_
+    offsets_ := offsets_
+    args := []__bindgen_gde.TypePtr {
+        &camera_,
+        &projections_,
+        &offsets_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

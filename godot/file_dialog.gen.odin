@@ -30,6 +30,9 @@ File_Dialog_Customization :: enum int {
     Customization_Layout = 6,
     Customization_Overwrite_Warning = 7,
     Customization_Delete = 8,
+    Customization_Navigation_Buttons = 9,
+    Customization_Drive_Selector = 10,
+    Customization_Filters = 11,
 }
 
 
@@ -550,38 +553,6 @@ file_dialog_set_current_path :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
-file_dialog_set_mode_overrides_title :: proc "contextless" (
-    self: File_Dialog,
-    override_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("set_mode_overrides_title", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
-    }
-    self := self
-    override_ := override_
-    args := []__bindgen_gde.TypePtr {
-        &override_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-file_dialog_is_mode_overriding_title :: proc "contextless" (
-    self: File_Dialog,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("is_mode_overriding_title", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 file_dialog_set_file_mode :: proc "contextless" (
     self: File_Dialog,
     mode_: File_Dialog_File_Mode,
@@ -890,6 +861,38 @@ file_dialog_invalidate :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+file_dialog_set_mode_overrides_title :: proc "contextless" (
+    self: File_Dialog,
+    override_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_mode_overrides_title", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2586408642)
+    }
+    self := self
+    override_ := override_
+    args := []__bindgen_gde.TypePtr {
+        &override_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+file_dialog_is_mode_overriding_title :: proc "contextless" (
+    self: File_Dialog,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_mode_overriding_title", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 36873697)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 
 // properties
 file_dialog_get_mode_overrides_title :: proc "contextless" (self: File_Dialog) -> Bool {
@@ -951,6 +954,24 @@ file_dialog_get_deleting_enabled :: proc "contextless" (self: File_Dialog) -> Bo
 }
 file_dialog_set_deleting_enabled :: proc "contextless" (self: File_Dialog, value: Bool) {
     file_dialog_set_customization_flag_enabled(self, File_Dialog_Customization(8), value)
+}
+file_dialog_get_navigation_buttons_enabled :: proc "contextless" (self: File_Dialog) -> Bool {
+    return file_dialog_is_customization_flag_enabled(self, File_Dialog_Customization(9))
+}
+file_dialog_set_navigation_buttons_enabled :: proc "contextless" (self: File_Dialog, value: Bool) {
+    file_dialog_set_customization_flag_enabled(self, File_Dialog_Customization(9), value)
+}
+file_dialog_get_drive_selector_enabled :: proc "contextless" (self: File_Dialog) -> Bool {
+    return file_dialog_is_customization_flag_enabled(self, File_Dialog_Customization(10))
+}
+file_dialog_set_drive_selector_enabled :: proc "contextless" (self: File_Dialog, value: Bool) {
+    file_dialog_set_customization_flag_enabled(self, File_Dialog_Customization(10), value)
+}
+file_dialog_get_filters_enabled :: proc "contextless" (self: File_Dialog) -> Bool {
+    return file_dialog_is_customization_flag_enabled(self, File_Dialog_Customization(11))
+}
+file_dialog_set_filters_enabled :: proc "contextless" (self: File_Dialog, value: Bool) {
+    file_dialog_set_customization_flag_enabled(self, File_Dialog_Customization(11), value)
 }
 
 // Only interns the class StringName (used for object construction and as the

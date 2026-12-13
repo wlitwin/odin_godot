@@ -51,6 +51,194 @@ new_editor_vcs_interface :: proc "contextless" () -> Editor_Vcs_Interface {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_vcs_interface_create_diff_line :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    new_line_no_: Int,
+    old_line_no_: Int,
+    content_: String,
+    status_: String,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_diff_line", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2901184053)
+    }
+    self := self
+    new_line_no_ := new_line_no_
+    old_line_no_ := old_line_no_
+    content_ := content_
+    status_ := status_
+    args := []__bindgen_gde.TypePtr {
+        &new_line_no_,
+        &old_line_no_,
+        &content_,
+        &status_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_create_diff_hunk :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    old_start_: Int,
+    new_start_: Int,
+    old_lines_: Int,
+    new_lines_: Int,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_diff_hunk", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3784842090)
+    }
+    self := self
+    old_start_ := old_start_
+    new_start_ := new_start_
+    old_lines_ := old_lines_
+    new_lines_ := new_lines_
+    args := []__bindgen_gde.TypePtr {
+        &old_start_,
+        &new_start_,
+        &old_lines_,
+        &new_lines_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_create_diff_file :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    new_file_: String,
+    old_file_: String,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_diff_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2723227684)
+    }
+    self := self
+    new_file_ := new_file_
+    old_file_ := old_file_
+    args := []__bindgen_gde.TypePtr {
+        &new_file_,
+        &old_file_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_create_commit :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    msg_: String,
+    author_: String,
+    id_: String,
+    unix_timestamp_: Int,
+    offset_minutes_: Int,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_commit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1075983584)
+    }
+    self := self
+    msg_ := msg_
+    author_ := author_
+    id_ := id_
+    unix_timestamp_ := unix_timestamp_
+    offset_minutes_ := offset_minutes_
+    args := []__bindgen_gde.TypePtr {
+        &msg_,
+        &author_,
+        &id_,
+        &unix_timestamp_,
+        &offset_minutes_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_create_status_file :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    file_path_: String,
+    change_type_: Editor_Vcs_Interface_Change_Type,
+    area_: Editor_Vcs_Interface_Tree_Area,
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("create_status_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1083471673)
+    }
+    self := self
+    file_path_ := file_path_
+    change_type_ := Int(change_type_)
+    area_ := Int(area_)
+    args := []__bindgen_gde.TypePtr {
+        &file_path_,
+        &change_type_,
+        &area_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_add_diff_hunks_into_diff_file :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    diff_file_: Dictionary,
+    diff_hunks_: Typed_Array(Dictionary),
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_diff_hunks_into_diff_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015243225)
+    }
+    self := self
+    diff_file_ := diff_file_
+    diff_hunks_ := diff_hunks_
+    args := []__bindgen_gde.TypePtr {
+        &diff_file_,
+        &diff_hunks_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_add_line_diffs_into_diff_hunk :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    diff_hunk_: Dictionary,
+    line_diffs_: Typed_Array(Dictionary),
+) -> (ret: Dictionary) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_line_diffs_into_diff_hunk", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015243225)
+    }
+    self := self
+    diff_hunk_ := diff_hunk_
+    line_diffs_ := line_diffs_
+    args := []__bindgen_gde.TypePtr {
+        &diff_hunk_,
+        &line_diffs_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_vcs_interface_popup_error :: proc "contextless" (
+    self: Editor_Vcs_Interface,
+    msg_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("popup_error", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    msg_ := msg_
+    args := []__bindgen_gde.TypePtr {
+        &msg_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_vcs_interface__initialize :: proc "contextless" (
     self: Editor_Vcs_Interface,
     project_path_: String,
@@ -475,194 +663,6 @@ editor_vcs_interface__get_line_diff :: proc "contextless" (
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return
-}
-
-editor_vcs_interface_create_diff_line :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    new_line_no_: Int,
-    old_line_no_: Int,
-    content_: String,
-    status_: String,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_diff_line", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2901184053)
-    }
-    self := self
-    new_line_no_ := new_line_no_
-    old_line_no_ := old_line_no_
-    content_ := content_
-    status_ := status_
-    args := []__bindgen_gde.TypePtr {
-        &new_line_no_,
-        &old_line_no_,
-        &content_,
-        &status_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_create_diff_hunk :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    old_start_: Int,
-    new_start_: Int,
-    old_lines_: Int,
-    new_lines_: Int,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_diff_hunk", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3784842090)
-    }
-    self := self
-    old_start_ := old_start_
-    new_start_ := new_start_
-    old_lines_ := old_lines_
-    new_lines_ := new_lines_
-    args := []__bindgen_gde.TypePtr {
-        &old_start_,
-        &new_start_,
-        &old_lines_,
-        &new_lines_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_create_diff_file :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    new_file_: String,
-    old_file_: String,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_diff_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2723227684)
-    }
-    self := self
-    new_file_ := new_file_
-    old_file_ := old_file_
-    args := []__bindgen_gde.TypePtr {
-        &new_file_,
-        &old_file_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_create_commit :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    msg_: String,
-    author_: String,
-    id_: String,
-    unix_timestamp_: Int,
-    offset_minutes_: Int,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_commit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1075983584)
-    }
-    self := self
-    msg_ := msg_
-    author_ := author_
-    id_ := id_
-    unix_timestamp_ := unix_timestamp_
-    offset_minutes_ := offset_minutes_
-    args := []__bindgen_gde.TypePtr {
-        &msg_,
-        &author_,
-        &id_,
-        &unix_timestamp_,
-        &offset_minutes_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_create_status_file :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    file_path_: String,
-    change_type_: Editor_Vcs_Interface_Change_Type,
-    area_: Editor_Vcs_Interface_Tree_Area,
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("create_status_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1083471673)
-    }
-    self := self
-    file_path_ := file_path_
-    change_type_ := Int(change_type_)
-    area_ := Int(area_)
-    args := []__bindgen_gde.TypePtr {
-        &file_path_,
-        &change_type_,
-        &area_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_add_diff_hunks_into_diff_file :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    diff_file_: Dictionary,
-    diff_hunks_: Typed_Array(Dictionary),
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_diff_hunks_into_diff_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015243225)
-    }
-    self := self
-    diff_file_ := diff_file_
-    diff_hunks_ := diff_hunks_
-    args := []__bindgen_gde.TypePtr {
-        &diff_file_,
-        &diff_hunks_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_add_line_diffs_into_diff_hunk :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    diff_hunk_: Dictionary,
-    line_diffs_: Typed_Array(Dictionary),
-) -> (ret: Dictionary) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_line_diffs_into_diff_hunk", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4015243225)
-    }
-    self := self
-    diff_hunk_ := diff_hunk_
-    line_diffs_ := line_diffs_
-    args := []__bindgen_gde.TypePtr {
-        &diff_hunk_,
-        &line_diffs_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_vcs_interface_popup_error :: proc "contextless" (
-    self: Editor_Vcs_Interface,
-    msg_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("popup_error", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    msg_ := msg_
-    args := []__bindgen_gde.TypePtr {
-        &msg_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

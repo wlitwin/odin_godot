@@ -43,63 +43,6 @@ new_collision_object3d :: proc "contextless" () -> Collision_Object3d {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-collision_object3d__input_event :: proc "contextless" (
-    self: Collision_Object3d,
-    camera_: Camera3d,
-    event_: Input_Event,
-    event_position_: Vector3,
-    normal_: Vector3,
-    shape_idx_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_input_event", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2310605070)
-    }
-    self := self
-    camera_ := camera_
-    event_ := event_
-    event_position_ := event_position_
-    normal_ := normal_
-    shape_idx_ := shape_idx_
-    args := []__bindgen_gde.TypePtr {
-        &camera_,
-        &event_,
-        &event_position_,
-        &normal_,
-        &shape_idx_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object3d__mouse_enter :: proc "contextless" (
-    self: Collision_Object3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_enter", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-collision_object3d__mouse_exit :: proc "contextless" (
-    self: Collision_Object3d,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_mouse_exit", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
 collision_object3d_set_collision_layer :: proc "contextless" (
     self: Collision_Object3d,
     layer_: Int,
@@ -674,6 +617,63 @@ collision_object3d_shape_find_owner :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
     ret = u32(__return_storage)
     return
+}
+
+collision_object3d__input_event :: proc "contextless" (
+    self: Collision_Object3d,
+    camera_: Camera3d,
+    event_: Input_Event,
+    event_position_: Vector3,
+    normal_: Vector3,
+    shape_idx_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_input_event", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2310605070)
+    }
+    self := self
+    camera_ := camera_
+    event_ := event_
+    event_position_ := event_position_
+    normal_ := normal_
+    shape_idx_ := shape_idx_
+    args := []__bindgen_gde.TypePtr {
+        &camera_,
+        &event_,
+        &event_position_,
+        &normal_,
+        &shape_idx_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object3d__mouse_enter :: proc "contextless" (
+    self: Collision_Object3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_enter", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+collision_object3d__mouse_exit :: proc "contextless" (
+    self: Collision_Object3d,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_mouse_exit", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
 

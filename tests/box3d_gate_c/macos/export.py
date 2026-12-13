@@ -21,7 +21,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 PRESET = "macOS arm64"
-GODOT_VERSION = "4.7.1.stable.official.a13da4feb"
+GODOT_VERSION = "4.8.stable.official.6b1d9928d"
 NATIVE = Path("/tmp/odin-box3d-goal-t4jbbj4v/p5-motion-native-build-v2/cache/build/Release/libogb3.dylib")
 SOURCE_SUFFIXES = {".odin", ".gd", ".gdextension", ".godot", ".cfg", ".tscn", ".tres", ".py", ".sh", ".json", ".h", ".c"}
 
@@ -273,8 +273,8 @@ def main():
     output = args.out.resolve()
     output.mkdir(parents=True, exist_ok=False)
     godot, native = args.godot.resolve(strict=True), args.native_library.resolve(strict=True)
-    templates = Path.home() / "Library/Application Support/Godot/export_templates/4.7.1.stable"
-    require((templates / "version.txt").read_text().strip() == "4.7.1.stable", "matching official template version is unavailable")
+    templates = Path.home() / "Library/Application Support/Godot/export_templates/4.8.stable"
+    require((templates / "version.txt").read_text().strip() == "4.8.stable", "matching official template version is unavailable")
     require((templates / "macos.zip").is_file(), "matching official macOS template archive is missing")
     preset = preset_record(ROOT / "examples" / (args.framework + "_box3d_authoring"))
     before = repo_sources(args.framework)

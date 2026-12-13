@@ -641,6 +641,26 @@ popup_menu_set_item_checked :: proc "contextless" (
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }
 
+popup_menu_set_item_indeterminate :: proc "contextless" (
+    self: Popup_Menu,
+    index_: Int,
+    indeterminate_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_item_indeterminate", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 300928843)
+    }
+    self := self
+    index_ := index_
+    indeterminate_ := indeterminate_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+        &indeterminate_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 popup_menu_set_item_id :: proc "contextless" (
     self: Popup_Menu,
     index_: Int,
@@ -1137,6 +1157,24 @@ popup_menu_is_item_checked :: proc "contextless" (
     @(static) __ptr: __bindgen_gde.MethodBindPtr
     if __ptr == nil {
         _gde_name := new_string_name_cstring("is_item_checked", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
+    }
+    self := self
+    index_ := index_
+    args := []__bindgen_gde.TypePtr {
+        &index_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+popup_menu_is_item_indeterminate :: proc "contextless" (
+    self: Popup_Menu,
+    index_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_item_indeterminate", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
     }
     self := self

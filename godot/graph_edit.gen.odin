@@ -46,102 +46,6 @@ new_graph_edit :: proc "contextless" () -> Graph_Edit {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
-graph_edit__is_in_input_hotzone :: proc "contextless" (
-    self: Graph_Edit,
-    in_node_: Object,
-    in_port_: Int,
-    mouse_position_: Vector2,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_is_in_input_hotzone", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1779768129)
-    }
-    self := self
-    in_node_ := in_node_
-    in_port_ := in_port_
-    mouse_position_ := mouse_position_
-    args := []__bindgen_gde.TypePtr {
-        &in_node_,
-        &in_port_,
-        &mouse_position_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-graph_edit__is_in_output_hotzone :: proc "contextless" (
-    self: Graph_Edit,
-    in_node_: Object,
-    in_port_: Int,
-    mouse_position_: Vector2,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_is_in_output_hotzone", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1779768129)
-    }
-    self := self
-    in_node_ := in_node_
-    in_port_ := in_port_
-    mouse_position_ := mouse_position_
-    args := []__bindgen_gde.TypePtr {
-        &in_node_,
-        &in_port_,
-        &mouse_position_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-graph_edit__get_connection_line :: proc "contextless" (
-    self: Graph_Edit,
-    from_position_: Vector2,
-    to_position_: Vector2,
-) -> (ret: Packed_Vector2_Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_get_connection_line", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3932192302)
-    }
-    self := self
-    from_position_ := from_position_
-    to_position_ := to_position_
-    args := []__bindgen_gde.TypePtr {
-        &from_position_,
-        &to_position_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-graph_edit__is_node_hover_valid :: proc "contextless" (
-    self: Graph_Edit,
-    from_node_: String_Name,
-    from_port_: Int,
-    to_node_: String_Name,
-    to_port_: Int,
-) -> (ret: Bool) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("_is_node_hover_valid", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4216241294)
-    }
-    self := self
-    from_node_ := from_node_
-    from_port_ := from_port_
-    to_node_ := to_node_
-    to_port_ := to_port_
-    args := []__bindgen_gde.TypePtr {
-        &from_node_,
-        &from_port_,
-        &to_node_,
-        &to_port_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
 graph_edit_connect_node :: proc "contextless" (
     self: Graph_Edit,
     from_node_: String_Name,
@@ -1437,6 +1341,102 @@ graph_edit_set_selected :: proc "contextless" (
         &node_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+graph_edit__is_in_input_hotzone :: proc "contextless" (
+    self: Graph_Edit,
+    in_node_: Object,
+    in_port_: Int,
+    mouse_position_: Vector2,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_is_in_input_hotzone", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1779768129)
+    }
+    self := self
+    in_node_ := in_node_
+    in_port_ := in_port_
+    mouse_position_ := mouse_position_
+    args := []__bindgen_gde.TypePtr {
+        &in_node_,
+        &in_port_,
+        &mouse_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+graph_edit__is_in_output_hotzone :: proc "contextless" (
+    self: Graph_Edit,
+    in_node_: Object,
+    in_port_: Int,
+    mouse_position_: Vector2,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_is_in_output_hotzone", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1779768129)
+    }
+    self := self
+    in_node_ := in_node_
+    in_port_ := in_port_
+    mouse_position_ := mouse_position_
+    args := []__bindgen_gde.TypePtr {
+        &in_node_,
+        &in_port_,
+        &mouse_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+graph_edit__get_connection_line :: proc "contextless" (
+    self: Graph_Edit,
+    from_position_: Vector2,
+    to_position_: Vector2,
+) -> (ret: Packed_Vector2_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_get_connection_line", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3932192302)
+    }
+    self := self
+    from_position_ := from_position_
+    to_position_ := to_position_
+    args := []__bindgen_gde.TypePtr {
+        &from_position_,
+        &to_position_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+graph_edit__is_node_hover_valid :: proc "contextless" (
+    self: Graph_Edit,
+    from_node_: String_Name,
+    from_port_: Int,
+    to_node_: String_Name,
+    to_port_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("_is_node_hover_valid", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4216241294)
+    }
+    self := self
+    from_node_ := from_node_
+    from_port_ := from_port_
+    to_node_ := to_node_
+    to_port_ := to_port_
+    args := []__bindgen_gde.TypePtr {
+        &from_node_,
+        &from_port_,
+        &to_node_,
+        &to_port_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
 }
 
 

@@ -38,6 +38,39 @@ new_editor_debugger_plugin :: proc "contextless" () -> Editor_Debugger_Plugin {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_debugger_plugin_get_session :: proc "contextless" (
+    self: Editor_Debugger_Plugin,
+    id_: Int,
+) -> (ret: Editor_Debugger_Session) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_session", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3061968499)
+    }
+    self := self
+    id_ := id_
+    args := []__bindgen_gde.TypePtr {
+        &id_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_debugger_plugin_get_sessions :: proc "contextless" (
+    self: Editor_Debugger_Plugin,
+) -> (ret: Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_sessions", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2915620761)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_debugger_plugin__setup_session :: proc "contextless" (
     self: Editor_Debugger_Plugin,
     session_id_: Int,
@@ -152,39 +185,6 @@ editor_debugger_plugin__breakpoint_set_in_tree :: proc "contextless" (
         &enabled_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_debugger_plugin_get_session :: proc "contextless" (
-    self: Editor_Debugger_Plugin,
-    id_: Int,
-) -> (ret: Editor_Debugger_Session) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_session", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3061968499)
-    }
-    self := self
-    id_ := id_
-    args := []__bindgen_gde.TypePtr {
-        &id_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_debugger_plugin_get_sessions :: proc "contextless" (
-    self: Editor_Debugger_Plugin,
-) -> (ret: Array) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_sessions", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2915620761)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
 }
 
 

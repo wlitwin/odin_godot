@@ -87,6 +87,34 @@ editor_inspector_create_default_inspector :: proc "contextless" (
     return
 }
 
+editor_inspector_set_property_clipboard :: proc "contextless" (
+    value_: Variant,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_property_clipboard", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1114965689)
+    }
+    value_ := value_
+    args := []__bindgen_gde.TypePtr {
+        &value_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, nil, raw_data(args), nil)
+}
+
+editor_inspector_get_property_clipboard :: proc "contextless" (
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_property_clipboard", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1460262497)
+    }
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, nil, raw_data(args), &ret)
+    return
+}
+
 
 editor_inspector_edit :: proc "contextless" (
     self: Editor_Inspector,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive/select the pinned Godot 4.7.1 RTC scratch-buffer Web template.
+"""Derive/select the pinned Godot 4.8 RTC scratch-buffer Web template.
 
 Only godot.js changes. Engine Wasm, side Wasm and other template payloads retain
 their original bytes. The scratch backing store is bounded to 64 KiB per engine
@@ -16,10 +16,10 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE = 'godot4.7.1-web-dlink-rtc-scratch-v1'
-SOURCE_SHA = '3d9a4f7963759b31d9bc19fffe0991b7348eeeb970187c9f09bbf1aa843a0c6c'
-JS_SHA = '878c9ae7fb3c27ce886faea8da0670dc1a97fb93930fac4b433a1bb56e662d3a'
-FUNCTION_SHA = '136788a75549a37ff40a77539fc3a6c64ed017177b3a15c68f48771734c76f4d'
+PROFILE = 'godot4.8-web-dlink-rtc-scratch-v1'
+SOURCE_SHA = '18c19f5cc63be664754d3aed272e186f16116d6448fb46aa1e6078969f6a951d'
+JS_SHA = '47c105274431e40768420b6ed22cb7502929af1256213cf12577ee0f7a8bff57'
+FUNCTION_SHA = 'f2309ded1473b258c24d0b920de8f374ad1f53f955978f5355d59cf7253aae09'
 FUNCTION_START = b'function _godot_js_rtc_datachannel_send('
 FUNCTION_END = b'_godot_js_rtc_datachannel_send.sig='
 INSERT_BEFORE = b'const bytes_array=new Uint8Array(p_length);'
@@ -85,7 +85,7 @@ def derive(source, output):
         for info in infos:
             archive.writestr(info, payloads[info.filename])
     record = dict(schema_version=1, result='DERIVED_TEMPLATE', profile=PROFILE,
-        godot_version='4.7.1.stable', helper_sha256=sha(Path(__file__)),
+        godot_version='4.8.stable', helper_sha256=sha(Path(__file__)),
         source=dict(path=str(source), sha256=SOURCE_SHA, javascript_sha256=JS_SHA,
                     rtc_send_function_sha256=FUNCTION_SHA),
         template=dict(path=str(target), sha256=sha(target)),

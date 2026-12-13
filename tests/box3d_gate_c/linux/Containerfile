@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY toolchain.py pipeline.py /opt/box3d-gate-c/
 ENV XDG_CACHE_HOME=/work/cache/xdg XDG_DATA_HOME=/work/data \
-    ODIN=/work/tools/odin/odin GODOT=/work/tools/godot/Godot_v4.7.1-stable_linux.x86_64 \
+    ODIN=/work/tools/odin/odin GODOT=/work/tools/godot/Godot_v4.8-stable_linux.x86_64 \
     CC=/usr/bin/clang JOBS=2
 WORKDIR /work
 CMD ["sleep", "infinity"]

@@ -20,12 +20,13 @@
 # Run inside the Nix dev shell:
 #   nix develop --command bash -c 'bash build/build_web.sh'
 #
-# EMSCRIPTEN VERSION: Godot 4.6.2's web templates were built with emscripten 4.0.20.
-# VERIFIED (docs/contributing/architecture.md): a module linked with the dev shell's emscripten (5.0.6)
-# ALSO loads and runs in the browser against the 4.0.20-built engine — with
-# `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is self-contained in the wasm and the dylink
-# format is cross-compatible. 4.0.20 remains the exact-match (use `EMCC=/path/to/4.0.20/emcc
-# bash build/build_web.sh` to pin it, e.g. an emsdk install); the default `emcc` works too.
+# EMSCRIPTEN VERSION: Godot 4.8's web templates were built with emscripten 6.0.12.
+# A module linked with the dev shell's emscripten (5.0.6) also loads and plays in the
+# browser against that engine: with `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is
+# self-contained in the wasm and the dylink format is cross-compatible. It is too old
+# for a clean shutdown, though: a threaded export hangs when the whole engine quits.
+# 6.0.12 is the exact match (use `EMCC=/path/to/6.0.12/emcc bash build/build_web.sh`
+# to pin it, e.g. an emsdk install).
 set -euo pipefail
 # Toolchain binaries. Both are overridable so a caller that resolved absolute paths (the
 # editor's export plugin, which can't rely on `odin`/`emcc` being on the editor's PATH when
@@ -66,13 +67,13 @@ fi
 mkdir -p "$(dirname "$OUT")"
 
 # Preflight: a web build needs Emscripten. Fail FAST with an actionable message instead of
-# dying deep in the emcc link. Godot 4.6's web templates were built with emscripten 4.0.20
-# (an exact-match is most reliable; newer also works — see the header note).
+# dying deep in the emcc link. Godot 4.8's web templates were built with emscripten 6.0.12
+# (an exact match is most reliable; see the header note about 5.0.6).
 if ! command -v "$EMCC" >/dev/null 2>&1; then
     echo "build_web.sh: Emscripten '$EMCC' not found." >&2
     echo "  Web export compiles the extension to wasm with emcc. Install the Emscripten SDK" >&2
-    echo "  (https://emscripten.org/docs/getting_started/downloads.html) and activate 4.0.20" >&2
-    echo "  to match Godot 4.6's web templates, then either put emcc on PATH or pass it:" >&2
+    echo "  (https://emscripten.org/docs/getting_started/downloads.html) and activate 6.0.12" >&2
+    echo "  to match Godot 4.8's web templates, then either put emcc on PATH or pass it:" >&2
     echo "    EMCC=/path/to/emsdk/upstream/emscripten/emcc bash build/build_web.sh $PROJ" >&2
     echo "  In the editor, set the 'odin_godot/emcc_bin' project setting to that path." >&2
     exit 1

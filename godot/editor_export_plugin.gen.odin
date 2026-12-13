@@ -38,6 +38,392 @@ new_editor_export_plugin :: proc "contextless" () -> Editor_Export_Plugin {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_export_plugin_add_shared_object :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+    tags_: Packed_String_Array,
+    target_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_shared_object", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3098291045)
+    }
+    self := self
+    path_ := path_
+    tags_ := tags_
+    target_ := target_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+        &tags_,
+        &target_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_file :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+    file_: Packed_Byte_Array,
+    remap_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 527928637)
+    }
+    self := self
+    path_ := path_
+    file_ := file_
+    remap_ := remap_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+        &file_,
+        &remap_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_project_static_lib :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_project_static_lib", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_framework :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_framework", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_embedded_framework :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_embedded_framework", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_plist_content :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    plist_content_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_plist_content", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    plist_content_ := plist_content_
+    args := []__bindgen_gde.TypePtr {
+        &plist_content_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_linker_flags :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    flags_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_linker_flags", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    flags_ := flags_
+    args := []__bindgen_gde.TypePtr {
+        &flags_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_bundle_file :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_bundle_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_cpp_code :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    code_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_cpp_code", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    code_ := code_
+    args := []__bindgen_gde.TypePtr {
+        &code_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_apple_embedded_platform_spm_package :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    url_: String,
+    version_: String,
+    products_: Packed_String_Array,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_apple_embedded_platform_spm_package", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3533781844)
+    }
+    self := self
+    url_ := url_
+    version_ := version_
+    products_ := products_
+    args := []__bindgen_gde.TypePtr {
+        &url_,
+        &version_,
+        &products_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_project_static_lib :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_project_static_lib", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_framework :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_framework", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_embedded_framework :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_embedded_framework", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_plist_content :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    plist_content_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_plist_content", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    plist_content_ := plist_content_
+    args := []__bindgen_gde.TypePtr {
+        &plist_content_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_linker_flags :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    flags_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_linker_flags", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    flags_ := flags_
+    args := []__bindgen_gde.TypePtr {
+        &flags_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_bundle_file :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_bundle_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_ios_cpp_code :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    code_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_ios_cpp_code", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    code_ := code_
+    args := []__bindgen_gde.TypePtr {
+        &code_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_add_macos_plugin_file :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    path_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_macos_plugin_file", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
+    }
+    self := self
+    path_ := path_
+    args := []__bindgen_gde.TypePtr {
+        &path_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_skip :: proc "contextless" (
+    self: Editor_Export_Plugin,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("skip", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_export_plugin_get_option :: proc "contextless" (
+    self: Editor_Export_Plugin,
+    name_: String_Name,
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_option", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_export_plugin_get_export_preset :: proc "contextless" (
+    self: Editor_Export_Plugin,
+) -> (ret: Editor_Export_Preset) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_export_preset", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1610607222)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_export_plugin_get_export_platform :: proc "contextless" (
+    self: Editor_Export_Plugin,
+) -> (ret: Editor_Export_Platform) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_export_platform", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 282254641)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_export_plugin__export_file :: proc "contextless" (
     self: Editor_Export_Plugin,
     path_: String,
@@ -540,369 +926,6 @@ editor_export_plugin__update_android_prebuilt_manifest :: proc "contextless" (
     args := []__bindgen_gde.TypePtr {
         &platform_,
         &manifest_data_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_export_plugin_add_shared_object :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-    tags_: Packed_String_Array,
-    target_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_shared_object", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3098291045)
-    }
-    self := self
-    path_ := path_
-    tags_ := tags_
-    target_ := target_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-        &tags_,
-        &target_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_file :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-    file_: Packed_Byte_Array,
-    remap_: Bool,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 527928637)
-    }
-    self := self
-    path_ := path_
-    file_ := file_
-    remap_ := remap_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-        &file_,
-        &remap_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_project_static_lib :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_project_static_lib", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_framework :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_framework", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_embedded_framework :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_embedded_framework", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_plist_content :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    plist_content_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_plist_content", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    plist_content_ := plist_content_
-    args := []__bindgen_gde.TypePtr {
-        &plist_content_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_linker_flags :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    flags_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_linker_flags", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    flags_ := flags_
-    args := []__bindgen_gde.TypePtr {
-        &flags_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_bundle_file :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_bundle_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_apple_embedded_platform_cpp_code :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    code_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_apple_embedded_platform_cpp_code", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    code_ := code_
-    args := []__bindgen_gde.TypePtr {
-        &code_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_project_static_lib :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_project_static_lib", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_framework :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_framework", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_embedded_framework :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_embedded_framework", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_plist_content :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    plist_content_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_plist_content", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    plist_content_ := plist_content_
-    args := []__bindgen_gde.TypePtr {
-        &plist_content_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_linker_flags :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    flags_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_linker_flags", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    flags_ := flags_
-    args := []__bindgen_gde.TypePtr {
-        &flags_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_bundle_file :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_bundle_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_ios_cpp_code :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    code_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_ios_cpp_code", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    code_ := code_
-    args := []__bindgen_gde.TypePtr {
-        &code_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_add_macos_plugin_file :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    path_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_macos_plugin_file", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 83702148)
-    }
-    self := self
-    path_ := path_
-    args := []__bindgen_gde.TypePtr {
-        &path_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_skip :: proc "contextless" (
-    self: Editor_Export_Plugin,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("skip", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3218959716)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_export_plugin_get_option :: proc "contextless" (
-    self: Editor_Export_Plugin,
-    name_: String_Name,
-) -> (ret: Variant) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_option", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
-    }
-    self := self
-    name_ := name_
-    args := []__bindgen_gde.TypePtr {
-        &name_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_export_plugin_get_export_preset :: proc "contextless" (
-    self: Editor_Export_Plugin,
-) -> (ret: Editor_Export_Preset) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_export_preset", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1610607222)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_export_plugin_get_export_platform :: proc "contextless" (
-    self: Editor_Export_Plugin,
-) -> (ret: Editor_Export_Platform) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_export_platform", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 282254641)
-    }
-    self := self
-    args := []__bindgen_gde.TypePtr {
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

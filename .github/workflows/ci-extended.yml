@@ -49,27 +49,27 @@ jobs:
           sudo mkdir -p /etc/systemd/coredump.conf.d
           printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/odin-ci.conf
 
-      - name: Install Godot 4.7.1 (linux headless)
+      - name: Install Godot 4.8 (linux headless)
         run: |
           curl -fsSLo godot.zip \
-            https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
           unzip -q godot.zip
-          chmod +x Godot_v4.7.1-stable_linux.x86_64
-          echo "GODOT=$PWD/Godot_v4.7.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+          chmod +x Godot_v4.8-stable_linux.x86_64
+          echo "GODOT=$PWD/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Cache native Linux export templates
         id: templates
         uses: actions/cache@v4
         with:
-          path: ~/.local/share/godot/export_templates/4.7.1.stable
-          key: godot-4.7.1-linux-x86_64-templates-v1
+          path: ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-4.8-linux-x86_64-templates-v1
 
       - name: Install native Linux export templates
         if: steps.templates.outputs.cache-hit != 'true'
         run: |
           curl -fsSL -o "$RUNNER_TEMP/godot-templates.tpz" \
-            https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_export_templates.tpz
-          template_dir="$HOME/.local/share/godot/export_templates/4.7.1.stable"
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          template_dir="$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p "$template_dir"
           unzip -jo "$RUNNER_TEMP/godot-templates.tpz" \
             templates/linux_debug.x86_64 templates/linux_release.x86_64 templates/version.txt \

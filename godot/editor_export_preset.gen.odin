@@ -407,6 +407,21 @@ editor_export_preset_get_encryption_key :: proc "contextless" (
     return
 }
 
+editor_export_preset_resolve_encryption_key :: proc "contextless" (
+    self: Editor_Export_Preset,
+) -> (ret: Packed_Byte_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("resolve_encryption_key", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2115431945)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 editor_export_preset_get_script_export_mode :: proc "contextless" (
     self: Editor_Export_Preset,
 ) -> (ret: Editor_Export_Preset_Script_Export_Mode) {

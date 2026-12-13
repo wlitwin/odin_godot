@@ -568,11 +568,11 @@ scripts_surface_missing_warning :: proc() {
 @(private)
 g_version_checked: bool
 
-// One-shot engine-version sanity check. The required-virtual table (core/language.odin) is
-// pinned to the tested Godot (4.6); a different minor may have changed the ScriptLanguage
-// virtual contract, which can range from "features misbehave" to a hard crash. We WARN rather
-// than block (a hard `compatibility_maximum` in the manifest is fragile — it would also reject
-// valid 4.6.x patch releases). Editor-only, surfaced from the frame pump.
+// One-shot engine-version check. The script-language virtual methods in core/language.odin
+// and the generated bindings match Godot 4.8. A different minor version may have changed
+// them, with results from a feature misbehaving to a crash. This warns instead of refusing
+// to load: a `compatibility_maximum` in the manifest would also reject versions that happen
+// to work. It runs once, in the editor only, from the frame pump.
 @(private)
 check_engine_version_once :: proc() {
     if g_version_checked {
@@ -590,13 +590,13 @@ check_engine_version_once :: proc() {
     major := version_field(&info, "major")
     minor := version_field(&info, "minor")
 
-    if major == 4 && minor == 7 {
+    if major == 4 && minor == 8 {
         return // the tested range
     }
 
     msg := godot.new_string_odin(
         fmt.tprintf(
-            "odin_godot is built and tested for Godot 4.7.x — you are on %d.%d. It may not work " +
+            "odin_godot is built and tested for Godot 4.8.x — you are on %d.%d. It may not work " +
             "correctly; if the script-language ABI changed, expect editor issues or crashes.",
             major,
             minor,

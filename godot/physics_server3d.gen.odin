@@ -86,13 +86,16 @@ Physics_Server3dg6dof_Joint_Axis_Param :: enum int {
     G6dof_Joint_Angular_Spring_Stiffness = 19,
     G6dof_Joint_Angular_Spring_Damping = 20,
     G6dof_Joint_Angular_Spring_Equilibrium_Point = 21,
-    G6dof_Joint_Max = 22,
+    G6dof_Joint_Linear_Drive_Force_Limit = 22,
+    G6dof_Joint_Angular_Drive_Torque_Limit = 23,
+    G6dof_Joint_Max = 24,
 }
 Physics_Server3dg6dof_Joint_Axis_Flag :: enum int {
     G6dof_Joint_Flag_Enable_Linear_Limit = 0,
     G6dof_Joint_Flag_Enable_Angular_Limit = 1,
     G6dof_Joint_Flag_Enable_Angular_Spring = 2,
     G6dof_Joint_Flag_Enable_Linear_Spring = 3,
+    G6dof_Joint_Flag_Enable_Angular_Motor = 4,
     G6dof_Joint_Flag_Enable_Motor = 4,
     G6dof_Joint_Flag_Enable_Linear_Motor = 5,
     G6dof_Joint_Flag_Max = 6,
@@ -3690,6 +3693,44 @@ physics_server3d_generic_6dof_joint_get_flag :: proc "contextless" (
         &joint_,
         &axis_,
         &flag_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+physics_server3d_generic_6dof_joint_set_angular_target_rotation :: proc "contextless" (
+    self: Physics_Server3d,
+    joint_: Rid,
+    target_rotation_: Quaternion,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("generic_6dof_joint_set_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 514574805)
+    }
+    self := self
+    joint_ := joint_
+    target_rotation_ := target_rotation_
+    args := []__bindgen_gde.TypePtr {
+        &joint_,
+        &target_rotation_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+physics_server3d_generic_6dof_joint_get_angular_target_rotation :: proc "contextless" (
+    self: Physics_Server3d,
+    joint_: Rid,
+) -> (ret: Quaternion) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("generic_6dof_joint_get_angular_target_rotation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3909263396)
+    }
+    self := self
+    joint_ := joint_
+    args := []__bindgen_gde.TypePtr {
+        &joint_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
     return

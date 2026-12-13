@@ -38,6 +38,72 @@ new_editor_inspector_plugin :: proc "contextless" () -> Editor_Inspector_Plugin 
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_inspector_plugin_add_custom_control :: proc "contextless" (
+    self: Editor_Inspector_Plugin,
+    control_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_custom_control", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
+    }
+    self := self
+    control_ := control_
+    args := []__bindgen_gde.TypePtr {
+        &control_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_inspector_plugin_add_property_editor :: proc "contextless" (
+    self: Editor_Inspector_Plugin,
+    property_: String,
+    editor_: Control,
+    add_to_end_: Bool,
+    label_: String,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_property_editor", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2042698479)
+    }
+    self := self
+    property_ := property_
+    editor_ := editor_
+    add_to_end_ := add_to_end_
+    label_ := label_
+    args := []__bindgen_gde.TypePtr {
+        &property_,
+        &editor_,
+        &add_to_end_,
+        &label_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_inspector_plugin_add_property_editor_for_multiple_properties :: proc "contextless" (
+    self: Editor_Inspector_Plugin,
+    label_: String,
+    properties_: Packed_String_Array,
+    editor_: Control,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_property_editor_for_multiple_properties", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 788598683)
+    }
+    self := self
+    label_ := label_
+    properties_ := properties_
+    editor_ := editor_
+    args := []__bindgen_gde.TypePtr {
+        &label_,
+        &properties_,
+        &editor_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_inspector_plugin__can_handle :: proc "contextless" (
     self: Editor_Inspector_Plugin,
     object_: Object,
@@ -162,72 +228,6 @@ editor_inspector_plugin__parse_end :: proc "contextless" (
     object_ := object_
     args := []__bindgen_gde.TypePtr {
         &object_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_inspector_plugin_add_custom_control :: proc "contextless" (
-    self: Editor_Inspector_Plugin,
-    control_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_custom_control", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1496901182)
-    }
-    self := self
-    control_ := control_
-    args := []__bindgen_gde.TypePtr {
-        &control_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_inspector_plugin_add_property_editor :: proc "contextless" (
-    self: Editor_Inspector_Plugin,
-    property_: String,
-    editor_: Control,
-    add_to_end_: Bool,
-    label_: String,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_property_editor", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2042698479)
-    }
-    self := self
-    property_ := property_
-    editor_ := editor_
-    add_to_end_ := add_to_end_
-    label_ := label_
-    args := []__bindgen_gde.TypePtr {
-        &property_,
-        &editor_,
-        &add_to_end_,
-        &label_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_inspector_plugin_add_property_editor_for_multiple_properties :: proc "contextless" (
-    self: Editor_Inspector_Plugin,
-    label_: String,
-    properties_: Packed_String_Array,
-    editor_: Control,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_property_editor_for_multiple_properties", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 788598683)
-    }
-    self := self
-    label_ := label_
-    properties_ := properties_
-    editor_ := editor_
-    args := []__bindgen_gde.TypePtr {
-        &label_,
-        &properties_,
-        &editor_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

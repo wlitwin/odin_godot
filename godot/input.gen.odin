@@ -788,6 +788,21 @@ input_get_gyroscope :: proc "contextless" (
     return
 }
 
+input_get_device_orientation :: proc "contextless" (
+    self: Input,
+) -> (ret: Quaternion) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_device_orientation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1222331677)
+    }
+    self := self
+    args := []__bindgen_gde.TypePtr {
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
 input_get_joy_accelerometer :: proc "contextless" (
     self: Input,
     device_: Int,
@@ -1041,6 +1056,133 @@ input_is_joy_motion_sensors_calibrating :: proc "contextless" (
     return
 }
 
+input_set_joy_motion_sensors_auto_calibration_enabled :: proc "contextless" (
+    self: Input,
+    device_: Int,
+    enable_: Bool,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_joy_motion_sensors_auto_calibration_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 300928843)
+    }
+    self := self
+    device_ := device_
+    enable_ := enable_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+        &enable_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+input_is_joy_motion_sensors_auto_calibration_enabled :: proc "contextless" (
+    self: Input,
+    device_: Int,
+) -> (ret: Bool) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("is_joy_motion_sensors_auto_calibration_enabled", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1116898809)
+    }
+    self := self
+    device_ := device_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+input_get_joy_touchpad_finger_position :: proc "contextless" (
+    self: Input,
+    device_: Int,
+    finger_: Int,
+    touchpad_: Int,
+) -> (ret: Vector2) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_joy_touchpad_finger_position", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4135671252)
+    }
+    self := self
+    device_ := device_
+    finger_ := finger_
+    touchpad_ := touchpad_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+        &finger_,
+        &touchpad_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+input_get_joy_touchpad_finger_pressure :: proc "contextless" (
+    self: Input,
+    device_: Int,
+    finger_: Int,
+    touchpad_: Int,
+) -> (ret: f64) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_joy_touchpad_finger_pressure", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 4212583121)
+    }
+    self := self
+    device_ := device_
+    finger_ := finger_
+    touchpad_ := touchpad_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+        &finger_,
+        &touchpad_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+input_get_joy_touchpad_fingers :: proc "contextless" (
+    self: Input,
+    device_: Int,
+    touchpad_: Int,
+) -> (ret: Packed_Int32_Array) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_joy_touchpad_fingers", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3923454890)
+    }
+    self := self
+    device_ := device_
+    touchpad_ := touchpad_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+        &touchpad_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+input_get_joy_num_touchpads :: proc "contextless" (
+    self: Input,
+    device_: Int,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_joy_num_touchpads", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 923996154)
+    }
+    self := self
+    device_ := device_
+    args := []__bindgen_gde.TypePtr {
+        &device_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 input_set_gravity :: proc "contextless" (
     self: Input,
     value_: Vector3,
@@ -1100,6 +1242,23 @@ input_set_gyroscope :: proc "contextless" (
     if __ptr == nil {
         _gde_name := new_string_name_cstring("set_gyroscope", true)
         __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3460891852)
+    }
+    self := self
+    value_ := value_
+    args := []__bindgen_gde.TypePtr {
+        &value_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+input_set_device_orientation :: proc "contextless" (
+    self: Input,
+    value_: Quaternion,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("set_device_orientation", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 1727505552)
     }
     self := self
     value_ := value_

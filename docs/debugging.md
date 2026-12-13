@@ -380,7 +380,7 @@ lookups use preloaded data and perform no additional file I/O or allocation.
 
 ### When Godot requests stack information
 
-Godot 4.7.1 can request native stack information while reporting a script
+Godot can request native stack information while reporting a script
 error, including a headless `gd.error` call without an attached remote debugger.
 The error is nonfatal: after Godot gathers the language stacks, the Odin method
 can return normally. The returned dictionaries use the engine's `file`, `func`,

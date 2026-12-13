@@ -38,6 +38,32 @@ new_video_stream_playback :: proc "contextless" () -> Video_Stream_Playback {
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+video_stream_playback_mix_audio :: proc "contextless" (
+    self: Video_Stream_Playback,
+    num_frames_: Int,
+    buffer_: Packed_Float32_Array,
+    offset_: Int,
+) -> (ret: i32) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("mix_audio", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 93876830)
+    }
+    self := self
+    num_frames_ := num_frames_
+    buffer_ := buffer_
+    offset_ := offset_
+    args := []__bindgen_gde.TypePtr {
+        &num_frames_,
+        &buffer_,
+        &offset_,
+    }
+    __return_storage: Int
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
+    ret = i32(__return_storage)
+    return
+}
+
 video_stream_playback__stop :: proc "contextless" (
     self: Video_Stream_Playback,
 ) {
@@ -236,32 +262,6 @@ video_stream_playback__get_mix_rate :: proc "contextless" (
     }
     self := self
     args := []__bindgen_gde.TypePtr {
-    }
-    __return_storage: Int
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)
-    ret = i32(__return_storage)
-    return
-}
-
-video_stream_playback_mix_audio :: proc "contextless" (
-    self: Video_Stream_Playback,
-    num_frames_: Int,
-    buffer_: Packed_Float32_Array,
-    offset_: Int,
-) -> (ret: i32) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("mix_audio", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 93876830)
-    }
-    self := self
-    num_frames_ := num_frames_
-    buffer_ := buffer_
-    offset_ := offset_
-    args := []__bindgen_gde.TypePtr {
-        &num_frames_,
-        &buffer_,
-        &offset_,
     }
     __return_storage: Int
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &__return_storage)

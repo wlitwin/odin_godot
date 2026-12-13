@@ -48,6 +48,76 @@ new_editor_scene_post_import_plugin :: proc "contextless" () -> Editor_Scene_Pos
 // Variant is converted to the declared return type (Variant passed through,
 // `Error`/ints via variant_to_int, void ignored).
 
+editor_scene_post_import_plugin_get_option_value :: proc "contextless" (
+    self: Editor_Scene_Post_Import_Plugin,
+    name_: String_Name,
+) -> (ret: Variant) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("get_option_value", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
+    }
+    self := self
+    name_ := name_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
+    return
+}
+
+editor_scene_post_import_plugin_add_import_option :: proc "contextless" (
+    self: Editor_Scene_Post_Import_Plugin,
+    name_: String,
+    value_: Variant,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_import_option", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 402577236)
+    }
+    self := self
+    name_ := name_
+    value_ := value_
+    args := []__bindgen_gde.TypePtr {
+        &name_,
+        &value_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
+editor_scene_post_import_plugin_add_import_option_advanced :: proc "contextless" (
+    self: Editor_Scene_Post_Import_Plugin,
+    type_: __bindgen_gde.Variant_Type,
+    name_: String,
+    default_value_: Variant,
+    hint_: Property_Hint,
+    hint_string_: String,
+    usage_flags_: Int,
+) {
+    @(static) __ptr: __bindgen_gde.MethodBindPtr
+    if __ptr == nil {
+        _gde_name := new_string_name_cstring("add_import_option_advanced", true)
+        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3674075649)
+    }
+    self := self
+    type_ := Int(type_)
+    name_ := name_
+    default_value_ := default_value_
+    hint_ := Int(hint_)
+    hint_string_ := hint_string_
+    usage_flags_ := usage_flags_
+    args := []__bindgen_gde.TypePtr {
+        &type_,
+        &name_,
+        &default_value_,
+        &hint_,
+        &hint_string_,
+        &usage_flags_,
+    }
+    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
+}
+
 editor_scene_post_import_plugin__get_internal_import_options :: proc "contextless" (
     self: Editor_Scene_Post_Import_Plugin,
     category_: Int,
@@ -207,76 +277,6 @@ editor_scene_post_import_plugin__post_process :: proc "contextless" (
     scene_ := scene_
     args := []__bindgen_gde.TypePtr {
         &scene_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_scene_post_import_plugin_get_option_value :: proc "contextless" (
-    self: Editor_Scene_Post_Import_Plugin,
-    name_: String_Name,
-) -> (ret: Variant) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("get_option_value", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 2760726917)
-    }
-    self := self
-    name_ := name_
-    args := []__bindgen_gde.TypePtr {
-        &name_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), &ret)
-    return
-}
-
-editor_scene_post_import_plugin_add_import_option :: proc "contextless" (
-    self: Editor_Scene_Post_Import_Plugin,
-    name_: String,
-    value_: Variant,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_import_option", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 402577236)
-    }
-    self := self
-    name_ := name_
-    value_ := value_
-    args := []__bindgen_gde.TypePtr {
-        &name_,
-        &value_,
-    }
-    __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
-}
-
-editor_scene_post_import_plugin_add_import_option_advanced :: proc "contextless" (
-    self: Editor_Scene_Post_Import_Plugin,
-    type_: __bindgen_gde.Variant_Type,
-    name_: String,
-    default_value_: Variant,
-    hint_: Property_Hint,
-    hint_string_: String,
-    usage_flags_: Int,
-) {
-    @(static) __ptr: __bindgen_gde.MethodBindPtr
-    if __ptr == nil {
-        _gde_name := new_string_name_cstring("add_import_option_advanced", true)
-        __ptr = __bindgen_gde.classdb_get_method_bind(&__class_name, &_gde_name, 3674075649)
-    }
-    self := self
-    type_ := Int(type_)
-    name_ := name_
-    default_value_ := default_value_
-    hint_ := Int(hint_)
-    hint_string_ := hint_string_
-    usage_flags_ := usage_flags_
-    args := []__bindgen_gde.TypePtr {
-        &type_,
-        &name_,
-        &default_value_,
-        &hint_,
-        &hint_string_,
-        &usage_flags_,
     }
     __bindgen_gde.object_method_bind_ptrcall(__ptr, self, raw_data(args), nil)
 }

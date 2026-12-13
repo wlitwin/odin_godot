@@ -985,7 +985,7 @@ odin_make_script_instance :: proc(
 }
 
 // Lazily-resolved RefCounted::reference / unreference binds (both hash 2240911060 in
-// 4.6.2: no args, returns bool). We use them to keep the script resource alive for the
+// 4.8: no args, returns bool). We use them to keep the script resource alive for the
 // instance's lifetime — exactly what a `Ref<Script>` would do in godot-cpp.
 @(private)
 ref_bind: gdext.MethodBindPtr
@@ -1086,7 +1086,7 @@ resource_exports_release :: proc(oi: ^Odin_Instance) {
 }
 
 // Lazily-resolved Node::set_process / set_physics_process binds (hash 2586408642 for
-// both in 4.6.2). Resolved on first use, when classdb method binds are ready.
+// both in 4.8). Resolved on first use, when classdb method binds are ready.
 @(private)
 set_process_bind: gdext.MethodBindPtr
 @(private)
