@@ -22,10 +22,14 @@ try{
  }
  await page.screenshot({path:output+'/browser.png'});console.log('REPLAY_PACKAGE_WEB_OK');
 }finally{
- const engineExit=page&&!page.isClosed()?await page.evaluate(()=>window.__replay_package_exit??null).catch(()=>null):null;
+ // A page whose main thread hangs never answers. Bound each call, so the result is still
+ // written and the browser is always closed instead of being left running.
+ const settle=(promise,ms,fallback)=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve(fallback),ms))]);
+ const engineExit=page&&!page.isClosed()?await settle(page.evaluate(()=>window.__replay_package_exit??null).catch(()=>null),5000,null):null;
  fs.writeFileSync(output+'/browser.log',lines.join('\n')+'\n');
  fs.writeFileSync(output+'/browser-errors.json',JSON.stringify(errors,null,2)+'\n');
  fs.writeFileSync(output+'/browser-result.json',JSON.stringify({engine_exit:engineExit,scene_cleanup:lines.some(x=>x.includes('REPLAY_PACKAGE_BROWSER_CLEANUP_OK')),errors},null,2)+'\n');
- await browser.close();
+ await settle(browser.close(),5000,null);
+ browser.process()?.kill('SIGKILL');
 }
 process.exit(0);
