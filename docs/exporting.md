@@ -221,11 +221,11 @@ Use the same two headers in deployment. On itch.io, enable
 - **Native debugging isn't available**: debug with `gd.print`, which prints to the JS console
   and browser devtools.
 - **Emscripten version:** Godot 4.8's web templates were built with emscripten **6.0.12**;
-  the module also loads and plays when built with the dev shell's **5.0.6**
-  (`-sSUPPORT_LONGJMP=wasm` keeps the longjmp ABI self-contained and the dylink format is
-  cross-compatible). That version is too old for a clean shutdown, though: a threaded
-  export built with it hangs the page when the whole engine quits. To build with the
-  exact version: `EMCC=/path/to/emsdk/.../emcc bash build/build_web.sh`.
+  the module also runs when built with the dev shell's **6.0.9** (`-sSUPPORT_LONGJMP=wasm`
+  keeps the longjmp ABI self-contained and the dylink format is cross-compatible). To pin
+  the exact version anyway: `EMCC=/path/to/emsdk/.../emcc bash build/build_web.sh`.
+  Emscripten 5 is too old for Godot 4.8: a module built with 5.0.6 plays, but a threaded
+  export hangs the page when the whole engine quits.
 
 ## Check the exported game
 

@@ -21,12 +21,12 @@
 #   nix develop --command bash -c 'bash build/build_web.sh'
 #
 # EMSCRIPTEN VERSION: Godot 4.8's web templates were built with emscripten 6.0.12.
-# A module linked with the dev shell's emscripten (5.0.6) also loads and plays in the
+# A module linked with the dev shell's emscripten (6.0.9) also loads and runs in the
 # browser against that engine: with `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is
-# self-contained in the wasm and the dylink format is cross-compatible. It is too old
-# for a clean shutdown, though: a threaded export hangs when the whole engine quits.
-# 6.0.12 is the exact match (use `EMCC=/path/to/6.0.12/emcc bash build/build_web.sh`
-# to pin it, e.g. an emsdk install).
+# self-contained in the wasm and the dylink format is cross-compatible. 6.0.12 is the
+# exact match (use `EMCC=/path/to/6.0.12/emcc bash build/build_web.sh` to pin it, e.g.
+# an emsdk install). Emscripten 5 is too old: its module plays, but a threaded export
+# hangs when the whole engine quits.
 set -euo pipefail
 # Toolchain binaries. Both are overridable so a caller that resolved absolute paths (the
 # editor's export plugin, which can't rely on `odin`/`emcc` being on the editor's PATH when
@@ -68,7 +68,7 @@ mkdir -p "$(dirname "$OUT")"
 
 # Preflight: a web build needs Emscripten. Fail FAST with an actionable message instead of
 # dying deep in the emcc link. Godot 4.8's web templates were built with emscripten 6.0.12
-# (an exact match is most reliable; see the header note about 5.0.6).
+# (an exact match is most reliable; 6.0.9 also works, see the header note).
 if ! command -v "$EMCC" >/dev/null 2>&1; then
     echo "build_web.sh: Emscripten '$EMCC' not found." >&2
     echo "  Web export compiles the extension to wasm with emcc. Install the Emscripten SDK" >&2

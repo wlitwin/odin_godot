@@ -3,13 +3,16 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Only emscripten is taken from this one; see the toolchain note below.
+    nixpkgs-emscripten.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, nixpkgs-emscripten, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
+        emscripten = (import nixpkgs-emscripten { inherit system; }).emscripten;
 
         # The pinned April compiler can mutate shared generic array dimensions
         # during threaded overload probes (Odin #6526). Backport the focused
@@ -52,23 +55,26 @@
         #
         # emscripten: Godot 4.8 stable's web templates were built with emscripten 6.0.12
         # (the installed web_dlink template's godot.js does `allocString("6.0.12")`; 4.7.1
-        # and 4.6.2 used 4.0.20). This nixpkgs rev ships 5.0.6.
+        # and 4.6.2 used 4.0.20). The nixpkgs rev pinned for the rest of the toolchain ships
+        # 5.0.6, so the shell takes emscripten 6.0.9 from the `nixpkgs-emscripten` input.
         #
-        # A module built with 5.0.6 loads and plays against the 4.8 engine, but it is too
-        # old for a clean shutdown: when a threaded export quits the whole engine the page
-        # hangs, because the engine's main thread waits forever for one of its threads.
-        # Built with 6.0.12 the engine exits cleanly.
+        # The exact version does not have to match the engine's, but 5.0.6 is too old for
+        # 4.8. A module built with it plays fine, yet when a threaded export quits the whole
+        # engine the page hangs: the engine's main thread waits forever for one of its
+        # threads. Built with 6.0.9 or 6.0.12 the engine exits cleanly.
         # `tests/web_memory/run.py OUT --engine-exit --modes threads` shows the difference.
         #
         # The full extension (core + binding + scripts) links to an Emscripten SIDE_MODULE.
         # With `-sSUPPORT_LONGJMP=wasm` the longjmp ABI is self-contained in the wasm and
-        # the dylink format is cross-compatible, which is why another version can play.
+        # the dylink format is cross-compatible, which is why a nearby version works.
         #
-        # To build with the engine's exact version: `EMCC=/path/to/emsdk/.../emcc
+        # To build with the engine's exact version anyway: `EMCC=/path/to/emsdk/.../emcc
         # bash build/build_web.sh`. An emsdk install (`./emsdk install 6.0.12`) fetches the
         # matching prebuilt LLVM.
-        toolchain = [ odin ] ++ (with pkgs; [
-          emscripten    # 5.0.6; builds the web SIDE_MODULE (EMCC= to pin 6.0.12)
+        toolchain = [
+          odin
+          emscripten    # 6.0.9, from nixpkgs-emscripten; builds the web SIDE_MODULE (EMCC= to pin 6.0.12)
+        ] ++ (with pkgs; [
           ols           # Odin language server — backs editor autocomplete (_complete_code)
           llvm
           lld
