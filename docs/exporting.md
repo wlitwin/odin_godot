@@ -96,7 +96,7 @@ whole application universal.
 
 odin_godot cross-builds the Linux `.so` and Windows `.dll` (core + scripts) from macOS.
 Odin's own driver refuses to *cross-link* a dll, so `build/build_cross.sh` emits a single
-relocatable object (`-build-mode:obj -use-single-module -target:<t>`) and links it with a Nix
+relocatable object and links it with a Nix
 cross **gcc wrapper** (`pkgsCross.gnu64` / `pkgsCross.mingwW64`) that carries the target glibc
 / mingw sysroot:
 
@@ -104,6 +104,8 @@ cross **gcc wrapper** (`pkgsCross.gnu64` / `pkgsCross.mingwW64`) that carries th
 nix develop .#cross --command bash -c 'bash build/build_cross.sh linux   tests/phase35'
 nix develop .#cross --command bash -c 'bash build/build_cross.sh windows tests/phase35'
 ```
+
+The Windows build retains the object emitted in DLL mode to preserve Odin’s runtime startup in `DllMain`. The generic object mode would let MinGW provide an empty entry point. In the cross shell, the desktop export plugin uses the same linker for the Windows scripts library. Prebuild the matching Windows core into the project’s extension path before running Godot export.
 
 `tests/cross/run.sh` checks output format, architecture, and exported entry
 symbols. It reports SKIP if the cross toolchain is unavailable. These checks

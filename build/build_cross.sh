@@ -5,8 +5,7 @@
 #
 # WHY a separate script: Odin's built-in linker driver refuses to CROSS-LINK a dll
 # ("Linking for cross compilation for this platform is not yet supported"). So we
-# split the job: Odin emits a single relocatable OBJECT (`-build-mode:obj
-# -use-single-module`) for the target, then we hand that object to the matching Nix
+# split the job: Odin emits a single relocatable object for the target, then we hand that object to the matching Nix
 # CROSS LINKER (a gcc wrapper that knows the target glibc / mingw sysroot) to produce
 # the final `.so` / `.dll`. The gdext boundary is pure C-ABI, so no headers/libs from
 # the host leak in — only the target's libc/libgcc (Linux) or mingw CRT (Windows).
@@ -132,13 +131,19 @@ odin_obj_link() {
         fi
     fi
 
+    local emit=(-build-mode:obj -out:"$obj")
+    if [[ "$TARGET" == windows ]]; then
+        # An ordinary .obj leaves MinGW to supply a no-op DllMain. Keep
+        # Odin's DLL object so its runtime is initialized on process attach.
+        emit=(-build-mode:dll -keep-temp-files -print-linker-flags -out:"$tmp")
+        obj="$stage/$base.obj"
+    fi
     "$ODIN" build "$pkg" \
         -collection:godot="$ROOT" \
-        -build-mode:obj \
+        "${emit[@]}" \
         -target:"$ODIN_TARGET" \
         -use-single-module \
         -reloc-mode:pic \
-        -out:"$obj" \
         "$@" \
         ${_ODIN_GD_BOX3D_FLAGS[@]+"${_ODIN_GD_BOX3D_FLAGS[@]}"} || build_rc=$?
     if [[ "$build_rc" != "0" ]]; then
@@ -159,6 +164,13 @@ odin_obj_link() {
     mv -f "$tmp" "$out"
     rm -rf "$stage"
 }
+
+# A Godot export has already run scriptgen and names the output itself.
+if [[ "${4:-}" == --script ]]; then
+    shift 4
+    odin_obj_link "$@"
+    exit 0
+fi
 
 # CORE dll (always built — the stable C-ABI entry the .gdextension points at).
 CORE_OUT="$OUT_DIR/libodin_godot$EXT"
