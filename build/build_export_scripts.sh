@@ -83,8 +83,9 @@ build_one_export_dir() {
     local dir="$1" out="$2"
     check_module_isolation "$dir"
     run_scriptgen "$dir" "$PROJ"
-    if [[ "$TARGET" == windows && -n "${ODIN_CROSS_WINDOWS_CC:-}" ]]; then
-        bash "$ROOT/build/build_cross.sh" windows "$PROJ" "$OUTDIR" --script "$dir" "$out" \
+    if [[ "$TARGET" == windows && -n "${ODIN_CROSS_WINDOWS_CC:-}" ]] ||
+       [[ "$TARGET" == linux && -n "${ODIN_CROSS_LINUX_CC:-}" ]]; then
+        bash "$ROOT/build/build_cross.sh" "$TARGET" "$PROJ" "$OUTDIR" --script "$dir" "$out" \
             -o:"$OPT" "${ODIN_GD_ATTRS[@]}" ${SCRIPT_BUILD_FLAGS:-}
         return
     fi

@@ -105,7 +105,7 @@ nix develop .#cross --command bash -c 'bash build/build_cross.sh linux   tests/p
 nix develop .#cross --command bash -c 'bash build/build_cross.sh windows tests/phase35'
 ```
 
-The Windows build retains the object emitted in DLL mode to preserve Odin’s runtime startup in `DllMain`. The generic object mode would let MinGW provide an empty entry point. In the cross shell, the desktop export plugin uses the same linker for the Windows scripts library. Prebuild the matching Windows core into the project’s extension path before running Godot export.
+Both cross builds retain the object emitted in DLL mode. Windows uses Odin’s `DllMain`. Linux links `_odin_entry_point` and `_odin_exit_point` as the ELF initialization and cleanup hooks. A library built in ordinary object mode can load without initializing the Odin allocator. The desktop export plugin uses the corresponding cross linker for each scripts library in the cross shell. Prebuild the matching core into the project’s extension path before running Godot export.
 
 `tests/cross/run.sh` checks output format, architecture, and exported entry
 symbols. It reports SKIP if the cross toolchain is unavailable. These checks

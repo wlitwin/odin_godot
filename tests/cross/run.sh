@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
 # Cross-build smoke: BUILD-verify the linux .so + windows .dll (core + scripts) and
-# assert each is the right object format/arch AND exports the right entry symbol.
+# assert each is the right object format/arch and has the required entry points.
 #
 # This is a BUILD check, not a runtime check: a macOS host can cross-COMPILE and
 # inspect ELF/PE binaries but cannot run a Linux/Windows Godot. Runtime confirmation
@@ -56,6 +56,31 @@ check_obj() {
     echo "     OK"
 }
 
+# A loadable .so can export the Godot API but crash on its first allocation
+# if the linker left DT_INIT pointing at the empty C runtime stub.
+check_linux_runtime() {
+    local lib="$1" reader
+    reader="$(command -v readelf llvm-readelf 2>/dev/null | head -1)"
+    if [[ -z "$reader" ]]; then
+        echo "     FAIL: need readelf or llvm-readelf to check Linux initialization"
+        FAILED=1
+        return
+    fi
+    if ! "$reader" -d -W --dyn-syms "$lib" | awk '
+        $2=="(INIT)" {init=$3}
+        $2=="(FINI)" {fini=$3}
+        $NF=="_odin_entry_point" {start=$2}
+        $NF=="_odin_exit_point" {stop=$2}
+        END {
+            sub(/^0x0*/, "", init); sub(/^0x0*/, "", fini)
+            sub(/^0+/, "", start); sub(/^0+/, "", stop)
+            exit !(init && fini && init==start && fini==stop)
+        }'; then
+        echo "     FAIL: missing Odin ELF initialization or cleanup in $lib"
+        FAILED=1
+    fi
+}
+
 run_target() {
     local target="$1" fre="$2" ext="$3"
     echo "== cross target: $target =="
@@ -73,6 +98,10 @@ run_target() {
     check_obj "$out/libodin_godot$ext"  "$fre" "odin_godot_init"   "core $target"
     check_obj "$out/libodinscripts$ext" "$fre" "odin_scripts_boot" "scripts $target"
     check_obj "$out/libodinscripts$ext" "$fre" "odin_scripts_abi_fingerprint" "scripts ABI handshake $target"
+    if [[ "$target" == linux ]]; then
+        check_linux_runtime "$out/libodin_godot.so"
+        check_linux_runtime "$out/libodinscripts.so"
+    fi
 }
 
 echo "cross-build smoke  (root: $ROOT)"

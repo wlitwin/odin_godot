@@ -54,7 +54,9 @@ case "$TARGET" in
         fi
         # glibc >=2.34 folds libdl/libpthread/libm into libc, but naming them is harmless
         # on older sysroots and documents the dependency.
-        LINK_LIBS=(-ldl -lm -lpthread)
+        # Odin's Linux DLL driver normally supplies these ELF hooks. Without
+        # them the library loads but its runtime allocator is uninitialized.
+        LINK_LIBS=(-ldl -lm -lpthread -Wl,-init,_odin_entry_point,-fini,_odin_exit_point)
         ;;
     windows)
         ODIN_TARGET="windows_amd64"
@@ -131,11 +133,10 @@ odin_obj_link() {
         fi
     fi
 
-    local emit=(-build-mode:obj -out:"$obj")
+    # Keep the object generated for a dynamic library on both platforms.
+    # Plain object mode omits the runtime entry and exit points.
+    local emit=(-build-mode:dll -keep-temp-files -print-linker-flags -out:"$tmp")
     if [[ "$TARGET" == windows ]]; then
-        # An ordinary .obj leaves MinGW to supply a no-op DllMain. Keep
-        # Odin's DLL object so its runtime is initialized on process attach.
-        emit=(-build-mode:dll -keep-temp-files -print-linker-flags -out:"$tmp")
         obj="$stage/$base.obj"
     fi
     "$ODIN" build "$pkg" \
