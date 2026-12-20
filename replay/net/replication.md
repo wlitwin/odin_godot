@@ -125,3 +125,41 @@ In its fixed 180-tick observer workload, the filtered stream uses 33,282 bytes v
 traffic; it is not a general game bandwidth or CPU claim. Real Godot/ENet peers pass
 under configured latency, jitter, unreliable loss and duplication. See the
 [retained evidence](../../docs/replay/results/recipient-views-2026-09-07/README.md).
+
+## Scheduling detail
+
+`interest_select` is a value-only helper for choosing which entity details
+to send on a tick. The game supplies relevance. Use one `Interest_Schedule(N)`
+per independent snapshot history. Several viewers can share a history if
+their permissions agree and the game takes the union of their immediate
+needs. Do not combine audiences that may receive different private data.
+
+```odin
+schedule: net.Interest_Schedule(64)
+rules: [64]net.Interest
+rules[0] = {mode = .Immediate, generation = 1}
+rules[1] = {mode = .Deferred, generation = 1, weight = 2, max_interval = 4}
+send, ok := net.interest_select(&schedule, tick, rules, 8, 12)
+```
+
+* `.Absent` clears the row. Removal and other lifetime events are still
+  the caller's responsibility.
+* `.Immediate`, new rows and new generations always get a sample.
+  `grace_ticks` keeps a formerly immediate row current for a short time
+  after it first becomes eligible for deferral.
+* `.Deferred` accumulates at least one unit of weight per call until sent.
+  The optional update count is a soft budget. Deadlines bypass it, so an
+  interval of four allows at most three intervening ticks without a sample.
+  An interval of zero requests a sample on every call.
+* Use increasing ticks. Invalid budgets and duplicate or stale ticks fail
+  without modifying the schedule. Reset the value on a new epoch. Commit
+  scheduling history with its corresponding ordered stream. Unreliable
+  transports still need acknowledgement or independent absolute updates.
+
+The helper schedules detail, not entity existence or visibility permissions.
+It does not enforce a byte budget or infer visibility from scene geometry.
+A game can combine it with the regular replication policy by recording the
+selection in replayable state. Keep the projection callback pure. For
+custom transports, the scheduling state can live beside the send baseline.
+See the [scheduler tests](../../tests/replay_net/interest_test.odin) for
+examples of generation changes, independent audiences and update deadlines.
