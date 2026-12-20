@@ -81,8 +81,8 @@ box3d_admission_check :: proc(path: string, data: []u8) -> bool {
 }
 
 // A process-qualified exclusive file prevents two Godot processes from ever
-// rewriting the other's mapped generation. Names remain in the module directory
-// so controlled @loader_path/$ORIGIN relative dependencies retain their meaning.
+// rewriting the other's mapped generation. Exported games already loaded
+// the SDK backend by its absolute path before creating the copy.
 @(private)
 box3d_admission_copy :: proc(base: string, data: []u8) -> (string, bool) {
     for _ in 0 ..< 16 {

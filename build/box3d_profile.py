@@ -138,6 +138,29 @@ def check_consumer_dependencies(path, target):
 
 def inspect_consumer(path, target):
     check_consumer_dependencies(path, target)
+    if target == "windows":
+        # Import libraries create text thunks with the same symbol names
+        # as the backend. Check the PE import/export tables instead of nm.
+        result = subprocess.run(["llvm-readobj", "--coff-imports", "--coff-exports", str(path)],
+                                check=True, capture_output=True, text=True)
+        library = None
+        for text in result.stdout.splitlines():
+            line = text.strip()
+            if line == "Import {":
+                library = ""
+            elif line == "Export {":
+                library = None
+            elif line.startswith("Name: "):
+                name = line.split()[1]
+                if library is None:
+                    require(not name.startswith("ogb3_"), "script exports a Box3D backend symbol")
+                else:
+                    library = name.lower()
+                    require(library in ("ogb3.dll", "kernel32.dll", "msvcrt.dll", "bcrypt.dll", "dbghelp.dll"),
+                            "unsupported Windows script dependency: " + name)
+            elif line.startswith("Symbol: ogb3_"):
+                require(library == "ogb3.dll", "noncanonical Windows Box3D import")
+        return
     # SDK consumers import the shared backend. Defining these raw C symbols in
     # an Odin module means an engine copy was embedded, even if ELF interposition
     # happened to route one tested call to the shared image.
@@ -286,7 +309,41 @@ def native_test_evidence(source, manifest):
             "report": str(report_path), "sha256": reference["sha256"]}
 
 
-def native_input(source, repo, target):
+def cross_evidence(source, manifest, repo, target):
+    arch = manifest['machine']
+    require(target != current_target() or arch != platform.machine(), 'native target requires native test evidence')
+    require(manifest['target'] == target and manifest['ctest'] == 'not_run', 'wrong cross build target')
+    reference = native_input(Path(manifest['reference']), repo, current_target())
+    require(reference['shared_metadata_executed'] and
+            reference['native_manifest_sha256'] == manifest['reference_sha256'] and
+            reference['native_sources'] == manifest['native_sources'] and
+            reference['capacity_profile'] == manifest['capacity_profile'],
+            'cross build must match its tested native reference')
+    files = {source.name, 'libogb3.a', 'native-domain-identity.txt'}
+    if target == 'windows':
+        files.add('libogb3.dll.a')
+    require(all(sha(source.parent / path) == manifest['outputs'][path] for path in files),
+            'cross output differs from verified build')
+    image = source.read_bytes()
+    if target == 'windows':
+        pe = int.from_bytes(image[60:64], 'little')
+        require(arch == 'x86_64' and image[:2] == b'MZ' and image[pe:pe+6] == b'PE\0\0\x64\x86'
+                and image[pe+24:pe+26] == b'\x0b\x02', 'expected Windows PE32+ x64')
+        require(b'ogb3.dll\0' in (source.parent/'libogb3.dll.a').read_bytes(), 'wrong import library')
+    elif target == 'linux':
+        require(arch == 'x86_64' and image[:6] == b'\x7fELF\x02\x01' and image[18:20] == b'\x3e\0',
+                'expected Linux x86_64')
+    else:
+        require(image[:4] == bytes.fromhex('cffaedfe') and
+                int.from_bytes(image[4:8], 'little') == {'arm64':0x100000c, 'x86_64':0x1000007}[arch],
+                'wrong Mach-O architecture')
+    require(all(symbol in image for symbol in
+                (b'ogb3_world_create', b'ogb3_domain_contract_get', b'ogb3_host_owner_open')),
+            'missing required Box3D exports')
+    return {'runner':'cross_binary_check', 'target_executed':False, 'native_reference':reference['test_evidence']}
+
+
+def native_input(source, repo, target, *, cross=False):
     require(source.is_file(), f"shared native input is missing: {source}")
     suffix = {"macos": ".dylib", "linux": ".so", "windows": ".dll"}[target]
     require(source.suffix == suffix, f"{target} profile requires a shared {suffix} input")
@@ -295,7 +352,8 @@ def native_input(source, repo, target):
     require(manifest_path.is_file() and identity_path.is_file(),
             "native input needs adjacent build-manifest.json and native-domain-identity.txt")
     manifest = json.loads(manifest_path.read_text())
-    test_evidence = native_test_evidence(source, manifest)
+    test_evidence = (cross_evidence(source, manifest, repo, target)
+                     if cross and 'reference_sha256' in manifest else native_test_evidence(source, manifest))
     for name, expected in manifest["native_sources"].items():
         path = repo / name
         require(path.is_file() and sha(path) == expected, f"native source differs from its build manifest: {name}")
@@ -315,6 +373,8 @@ def native_input(source, repo, target):
     expected_system = {"macos": "Darwin", "linux": "Linux", "windows": "Windows"}[target]
     require(len(fields) > 6 and fields[0] == "ogb3-native-target-v1" and fields[4] == expected_system,
             "native input target does not match the requested SDK target")
+    if test_evidence["runner"] == "cross_binary_check":
+        require(fields[5] == manifest['machine'] and fields[6] == '8', 'cross identity architecture mismatch')
     info = {"build": build, "target": target_hash,
             "versions": [1, 2, 4, 2, 3], "pointer_bits": int(fields[6]) * 8, "endian": 1}
     native_query = target == current_target() and fields[5].lower() in {
@@ -421,11 +481,11 @@ class RuntimeLock:
         self.file.close()
 
 
-def prepare(source, directory, repo, target, replace=False):
+def prepare(source, directory, repo, target, replace=False, *, cross=False):
     source, directory, repo = source.resolve(), directory.resolve(), repo.resolve()
     require(all("\n" not in str(p) and "\r" not in str(p) for p in (source, directory, repo)),
             "newlines are unsupported in native profile paths")
-    info = native_input(source, repo, target)
+    info = native_input(source, repo, target, cross=cross)
     directory.mkdir(parents=True, exist_ok=True)
     leaf = {"macos": "libogb3.dylib", "linux": "libogb3.so", "windows": "ogb3.dll"}[target]
     destination = directory / leaf
@@ -475,6 +535,7 @@ def main():
     parser.add_argument("--state", type=Path)
     parser.add_argument("--inspect-consumer", type=Path)
     parser.add_argument("--prepare-import", type=Path)
+    parser.add_argument("--cross", action="store_true")
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
     if args.prepare_import:
@@ -491,7 +552,7 @@ def main():
         return
     require(all(x is not None for x in (args.native, args.runtime_dir, args.repo, args.state)),
             "preparing a profile needs --native, --runtime-dir, --repo and --state")
-    record = prepare(args.native, args.runtime_dir, args.repo, args.target, args.replace)
+    record = prepare(args.native, args.runtime_dir, args.repo, args.target, args.replace, cross=args.cross)
     args.state.write_text(json.dumps(record, indent=2) + "\n")
 
 

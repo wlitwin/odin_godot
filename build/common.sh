@@ -446,6 +446,7 @@ odin_gd_box3d_prepare() {
     odin_gd_cleanup_on_exit "$state"
     local runtime_dir="${BOX3D_RUNTIME_DIR:-$(dirname "$out")}" replace=()
     [[ "${BOX3D_REPLACE_RUNTIME:-0}" != "1" ]] || replace=(--replace)
+    [[ "${BOX3D_CROSS:-0}" != "1" ]] || replace+=(--cross)
     python3 "$ROOT/build/box3d_profile.py" \
         --native "$BOX3D_NATIVE_LIBRARY" --runtime-dir "$runtime_dir" \
         --repo "$ROOT" --target "$target" --state "$state" \

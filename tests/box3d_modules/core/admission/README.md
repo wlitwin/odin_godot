@@ -2,12 +2,13 @@
 
 The opt-in Core reads one open module file, caps it at 64 MiB, validates the
 actual bytes, and writes those bytes to an exclusive process-qualified generation
-copy beside the module. It loads only that copy. Initial load and reload retain
+copy. Editor builds keep it beside the module. Exports use the project's
+writable user data directory to preserve the installed bundle. It loads only that copy. Initial load and reload retain
 the existing generation/refcount/gate cleanup. An atomic build publication cannot
 swap another original file into the checked load. Default Core is unchanged.
 
 Accepted metadata is little-endian Mach-O64 for the selected ARM64/x86-64 slice,
-standard big-endian fat32/fat64 wrappers, and little-endian ELF64 shared objects
+standard big-endian fat32/fat64 wrappers, MinGW x86-64 PE32+ DLLs, and little-endian ELF64 shared objects
 with ordinary section headers. Extended ELF counts/SHN_XINDEX, sectionless ELF,
 compressed chained symbol pools, legacy nonempty Mach bind-opcode programs and
 undeclared non-system dependencies are Unsupported. This is the bounded alpha
@@ -15,6 +16,7 @@ SDK profile, not a general native-plugin dependency resolver.
 
 Direct dependency names are closed:
 
+- Windows x64 permits `ogb3.dll`, `kernel32.dll`, `msvcrt.dll`, `bcrypt.dll` and `dbghelp.dll`. Backend imports must resolve to the first of these.
 - Mach-O: `@rpath/libogb3.dylib`, `/usr/lib/libSystem.B.dylib`, and
   `/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa`.
 - Qualified Linux x86-64: `libogb3.so`, `libm.so.6`, `libc.so.6`, and

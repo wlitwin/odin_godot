@@ -89,10 +89,6 @@ box3d_native_initialize :: proc() -> bool {
         return true
     }
 
-    when ODIN_OS == .Windows {
-        return false
-    } // initial production target pair only
-
     dir, ok := core_dll_dir()
 
     if !ok {
@@ -100,7 +96,7 @@ box3d_native_initialize :: proc() -> bool {
     }
 
     defer delete(dir)
-    filename := "libogb3.dylib" when ODIN_OS == .Darwin else "libogb3.so"
+    filename := "ogb3.dll" when ODIN_OS == .Windows else ("libogb3.dylib" when ODIN_OS == .Darwin else "libogb3.so")
     path := strings.concatenate({dir, "/", filename})
     defer delete(path)
     native: Box3D_Native
@@ -377,7 +373,11 @@ box3d_procedure_origin :: proc "c" (_: rawptr, code: rawptr, address: rawptr) ->
         return bg.INCOMPATIBLE
     }
 
-    when ODIN_OS == .Darwin || ODIN_OS == .Linux {
+    when ODIN_OS == .Windows {
+        if same_module_windows(address, cast(rawptr)gen.dll.odin_scripts_abi_version) {
+            return bg.OK
+        }
+    } else when ODIN_OS == .Darwin || ODIN_OS == .Linux {
         actual, expected: Dl_info
 
         if dladdr(address, &actual) != 0 &&

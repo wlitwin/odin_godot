@@ -723,8 +723,33 @@ load_scripts_dll :: proc(path: string, main: bool) -> (dll: Scripts_Dll, owned_p
             return {}, "", false
         }
 
+        // Installed game directories can be read-only. In particular,
+        // writing even a temporary file into Contents/Frameworks changes
+        // a signed app. Keep the byte-checked generation in user storage.
+        base := path
+        editor := godot.new_string_cstring("editor")
+        if !bool(godot.os_has_feature(godot.singleton_os(), editor)) {
+            folder := string_to_odin(godot.os_get_user_data_dir(godot.singleton_os()), context.temp_allocator)
+
+            if folder == "" {
+                gdext_print("ODIN_BOX3D_MODULE_CACHE_UNAVAILABLE", path)
+                return {}, "", false
+            }
+
+            dir := fmt.tprintf("%s/.odin_godot", folder)
+
+            if err := os.make_directory_all(dir); err != nil && !os.is_directory(dir) {
+                gdext_print("ODIN_BOX3D_MODULE_CACHE_UNAVAILABLE", dir)
+                return {}, "", false
+            }
+
+            last := max(strings.last_index_byte(path, '/'), strings.last_index_byte(path, '\\'))
+            base = fmt.tprintf("%s/%s", dir, path[last + 1:])
+            cleanup_stale_reload_copies(base)
+        }
+
         copied: bool
-        owned_path, copied = box3d_admission_copy(path, bytes)
+        owned_path, copied = box3d_admission_copy(base, bytes)
 
         if !copied {
             return {}, "", false

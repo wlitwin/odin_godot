@@ -76,6 +76,19 @@ presets. The macOS preset uses a universal Godot launcher with arm64 SDK/backend
 libraries, so it does not provide an Intel-compatible SDK bundle. Signing and
 notarization for public distribution require your own configuration.
 
+## Cross-build a desktop backend
+
+Build the native reference first. For a Windows x64 target, run the following from the repository root.
+
+```sh
+nix develop .#cross
+python3 -B build/box3d_cross.py windows "$PWD/.box3d-cache/build/Release/libogb3.dylib" "$PWD/.box3d-cache"
+```
+
+The last line gives the target DLL path. Set `BOX3D_NATIVE_LIBRARY` to that path and `BOX3D_CROSS=1` for the matching target export only. Keep the manifest, import library and engine image together. Use `linux` for Linux x64 or `macos --arch x86_64` for an Intel slice on Apple Silicon. The helper verifies source and capacity agreement with a tested native build and records binary checks separately from target execution. Run the exported game as a further check.
+
+The supported Windows cross-export path uses a MinGW x64 DLL named `ogb3.dll`. Its paired import library is used for linking. The integration test uses Box3D for cosmetic client debris. No cross-target physics history is exchanged.
+
 ## Export the offline browser example
 
 ```sh

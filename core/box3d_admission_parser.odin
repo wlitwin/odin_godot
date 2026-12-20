@@ -1049,6 +1049,11 @@ box3d_binary_admit :: proc "contextless" (data: []u8, arch: Box3D_Binary_Arch) -
         return p.diag
     }
 
+    if string(data[:2]) == "MZ" {
+        b3a_pe(&p)
+        return p.diag
+    }
+
     magic := b3a_num(&p, 0, 4, true)
 
     if magic == 0xcafebabe || magic == 0xcafebabf {

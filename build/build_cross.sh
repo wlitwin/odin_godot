@@ -93,6 +93,7 @@ if [[ "${CORE_ONLY:-0}" != 1 ]]; then odin_gd_export_probes build_cross.sh; fi
 OUT_DIR="${3:-$PROJ/bin/$TARGET}"
 mkdir -p "$OUT_DIR"
 BOX3D_RUNTIME_DIR="$OUT_DIR"
+BOX3D_CROSS=1
 
 if [[ -z "$CC" || ! -x "$(command -v "$CC" 2>/dev/null || echo /nonexistent)" ]]; then
     echo "build_cross.sh: no $TARGET cross C compiler found." >&2
@@ -123,13 +124,15 @@ odin_obj_link() {
     odin_gd_cleanup_on_exit "$stage"
 
     odin_gd_box3d_prepare "$pkg" "$out" "$TARGET" || return $?
-    local box3d_link=()
+    local box3d_link=() links=("${LINK_LIBS[@]}")
     if [[ -n "$_ODIN_GD_BOX3D_RUNTIME" ]]; then
         if [[ "$TARGET" == "linux" ]]; then
+            # Drop unused dl/pthread imports from scripted consumers.
+            links=(-Wl,--as-needed "${LINK_LIBS[@]}")
             box3d_link+=("-L$_ODIN_GD_BOX3D_RUNTIME" -logb3 '-Wl,-rpath,$ORIGIN')
-        else
-            echo "build_cross.sh: Box3D Windows cross-link needs a verified target import library; use a native Windows build" >&2
-            return 2
+        elif [[ "$pkg" != "$ROOT/core" ]]; then
+            # Use only the import library paired with the verified PE image.
+            box3d_link+=("$(dirname "$BOX3D_NATIVE_LIBRARY")/libogb3.dll.a")
         fi
     fi
 
@@ -154,7 +157,7 @@ odin_obj_link() {
 
     # -shared: a loadable module Godot dlopen/LoadLibrary's. The cross gcc wrapper
     # supplies the target crt/libc/libgcc + dynamic linker for us.
-    "$CC" -shared -o "$tmp" "$obj" "${LINK_LIBS[@]}" ${box3d_link[@]+"${box3d_link[@]}"} || build_rc=$?
+    "$CC" -shared -o "$tmp" "$obj" "${links[@]}" ${box3d_link[@]+"${box3d_link[@]}"} || build_rc=$?
     if [[ "$build_rc" != "0" ]]; then
         rm -rf "$stage"
         return "$build_rc"

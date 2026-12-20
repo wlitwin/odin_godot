@@ -51,3 +51,15 @@ core_dll_dir_windows :: proc(addr: rawptr, allocator := context.allocator) -> (s
 
     return "", false
 }
+
+
+@(private)
+same_module_windows :: proc "contextless" (a, b: rawptr) -> bool {
+    x, y: win32.HMODULE
+    flags := GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT
+    return (
+        bool(GetModuleHandleExW(flags, cast(win32.LPCWSTR)a, &x)) &&
+        bool(GetModuleHandleExW(flags, cast(win32.LPCWSTR)b, &y)) &&
+        x == y
+    )
+}
