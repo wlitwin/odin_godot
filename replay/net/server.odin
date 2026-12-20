@@ -136,7 +136,7 @@ server_init_core :: proc(
     stage := "server"
     defer setup_finish(setup, result, stage, "initialization failed at this step")
     initial_complete := initial_complete
-    #assert(Seats >= 1 && Seats <= 8)
+    #assert(Seats >= 1 && Seats <= r.NET_SEATS)
 
     if model.complete_state {
         if report := physics_config_check(model, cfg); report.error != .None {
@@ -307,8 +307,17 @@ server_init_core :: proc(
         initial_complete = &bound
     }
 
-    if report := codecs_init(&s.codecs, State, Control, Action, Event, Seats, allocator, model.replication.id != 0);
-       report.error != .None {
+    if report := codecs_init(
+        &s.codecs,
+        State,
+        Control,
+        Action,
+        Event,
+        Seats,
+        allocator,
+        model.replication.id != 0,
+        model.state_codec.layout,
+    ); report.error != .None {
         return setup_assign(setup, report)
     }
 
@@ -397,13 +406,12 @@ server_init_core :: proc(
             continue
         }
 
-        if !snapshot_tx_init(&tx, s.codecs.snapshot.wire_size, cfg.snapshot_history, allocator) {
+        if !snapshot_tx_init(&tx, snapshot_bytes(&s.codecs), cfg.snapshot_history, allocator) {
             return .Invalid_Config
         }
     }
 
-    maximum :=
-        max(s.codecs.welcome.wire_size, max(s.codecs.snapshot.wire_size, s.codecs.facts.wire_size)) + sc.HEADER_BYTES
+    maximum := largest_packet(&s.codecs)
 
     if cfg.egress_bytes_per_pump < maximum {
         return setup_fail(
@@ -1533,11 +1541,11 @@ server_flush :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats)) {
                 content = s.cfg.content,
             }
 
-            if sc.pack(&s.codecs.welcome, checkpoint^, meta, s.txb).error != .None {
+            if !pack_welcome(&s.codecs, s.model.state_codec, checkpoint, meta, s.txb) {
                 continue
             }
 
-            if server_send(s, peer.connection, .Reliable, s.txb[:sc.HEADER_BYTES + s.codecs.welcome.wire_size]) !=
+            if server_send(s, peer.connection, .Reliable, s.txb[:sc.HEADER_BYTES + welcome_bytes(&s.codecs)]) !=
                .Sent {
                 continue
             }
@@ -1684,10 +1692,7 @@ server_burst :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats)) -> f
         return 0
     }
 
-    maximum :=
-        max(s.codecs.welcome.wire_size, max(s.codecs.snapshot.wire_size, s.codecs.facts.wire_size)) +
-        sc.HEADER_BYTES +
-        32
+    maximum := largest_packet(&s.codecs) + 32
     // Keep startup/catch-up bursts short while always admitting one complete
     // bootstrap packet. Multi-second credit can overload a delayed UDP path
     // before its reliable transport has received feedback.

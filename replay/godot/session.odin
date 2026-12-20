@@ -499,7 +499,7 @@ session_connect :: proc(
         case .Enet:
             stage = "options.enet"
             ok :=
-                s.authority ? transportgd.enet_host(&s.enet, options.port, 16) : transportgd.enet_join(&s.enet, options.address, options.port)
+                s.authority ? transportgd.enet_host(&s.enet, options.port, net.MAX_PEERS) : transportgd.enet_join(&s.enet, options.address, options.port)
 
             if !ok {
                 return session_setup_fail(
@@ -1331,7 +1331,7 @@ session_connection_open :: proc(
         }
 
         opened :=
-            (options.role == .Host || options.role == .Server || options.role == .Solo) ? transportgd.enet_host(&c.enet, options.port, 16, allocator = alloc) : transportgd.enet_join(&c.enet, options.address, options.port, allocator = alloc)
+            (options.role == .Host || options.role == .Server || options.role == .Solo) ? transportgd.enet_host(&c.enet, options.port, net.MAX_PEERS, allocator = alloc) : transportgd.enet_join(&c.enet, options.address, options.port, allocator = alloc)
 
         if !opened {
             return nil, .Transport

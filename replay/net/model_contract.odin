@@ -1,5 +1,7 @@
 package replay_net
 
+import r "godot:replay"
+
 // Compute the negotiated schema/config contract without allocating a simulation
 // timeline or creating a connection. Used before downloading a durable world.
 model_contract :: proc(
@@ -19,8 +21,8 @@ model_contract :: proc(
         return 0, setup_assign(setup, report)
     }
 
-    if N < 1 || N > 8 {
-        return 0, setup_fail(setup, .Invalid_Config, "Seats", "expected 1..8 seats")
+    if N < 1 || N > r.NET_SEATS {
+        return 0, setup_fail(setup, .Invalid_Config, "Seats", "seat count outside the compiled Replay network profile")
     }
 
     if report := model_policy_check(model, include_group = false); report.error != .None {
@@ -30,7 +32,8 @@ model_contract :: proc(
     codecs: Codecs
     defer codecs_destroy(&codecs)
 
-    if report := codecs_init(&codecs, S, C, A, E, N, allocator, model.replication.id != 0); report.error != .None {
+    if report := codecs_init(&codecs, S, C, A, E, N, allocator, model.replication.id != 0, model.state_codec.layout);
+       report.error != .None {
         return 0, setup_assign(setup, report)
     }
 

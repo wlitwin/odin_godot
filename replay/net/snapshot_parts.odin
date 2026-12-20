@@ -303,7 +303,7 @@ client_snapshot_part :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expect
        int(header.part_bytes) > min(SNAPSHOT_PART_BYTES, c.cfg.unreliable_packet_limit) ||
        len(bytes) > int(header.part_bytes) ||
        header.total < sc.HEADER_BYTES ||
-       int(header.total) > min(tr.MAX_PACKET_BYTES, c.codecs.snapshot.wire_size + sc.HEADER_BYTES) {
+       int(header.total) > min(tr.MAX_PACKET_BYTES, snapshot_bytes(&c.codecs) + sc.HEADER_BYTES) {
         c.stats.rejected_packets += 1
         return
     }

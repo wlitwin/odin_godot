@@ -17,6 +17,8 @@ payload naming another player cannot establish ownership.
 
 For a complete native host and client using the same model, build [the predicted shop](predicted-shop.md). It includes the model, role setup, seat validation, display and shutdown in one example.
 
+For larger authoritative rooms, see [capacity and custom state serialization](../../replay/net/state_codec.md). It covers the 64-seat build, the public state codec and local prediction on an existing snapshot transport.
+
 ## Controls and actions
 
 Continuous controls belong to ticks. The selected policy defines how an absent

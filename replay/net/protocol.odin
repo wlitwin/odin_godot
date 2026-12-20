@@ -168,6 +168,7 @@ Wire_Facts_Packet :: struct($Event: typeid) {
 
 @(private)
 Codecs :: struct {
+    layout: State_Layout,
     hello, reject, request, controls, action_value, event_value, state, replica: sc.Schema,
     inputs, action, welcome, snapshot, facts: sc.Schema,
     snapshot_ack, fact_header, occurrence:    sc.Schema,
@@ -182,7 +183,13 @@ codecs_init :: proc(
     $Seats: int,
     allocator: mem.Allocator,
     replication: bool = false,
+    layout: State_Layout = {},
 ) -> Setup_Report {
+    if !state_layout_valid(layout) {
+        return setup_problem(.Invalid_Model, "model.state_codec", "invalid layout")
+    }
+
+    c.layout = layout
     public := sc.DEFAULT_OPTIONS
     public.projection = .Public
     types := [?]typeid{Hello_Packet, Reject_Packet, Request_Packet, Control, Action, Event, State}
@@ -194,6 +201,10 @@ codecs_init :: proc(
         options := sc.DEFAULT_OPTIONS
 
         if i == 6 {
+            if layout.id != 0 {
+                continue
+            }
+
             options = public
         }
 
@@ -216,7 +227,7 @@ codecs_init :: proc(
 
     // Pass instantiated generic types directly. This Odin toolchain emits a nil
     // typeid for a generic type expression inside a typeid array literal.
-    if replication {
+    if replication && layout.id == 0 {
         if report := schema_setup(&c.replica, Replica(State, Control, Seats), "protocol.replica", public, allocator);
            report.error != .None {
             return report
@@ -233,24 +244,46 @@ codecs_init :: proc(
         return report
     }
 
-    if report := schema_setup(
-        &c.welcome,
-        Welcome_Packet(State, Control, Seats),
-        "protocol.welcome",
-        public,
-        allocator,
-    ); report.error != .None {
-        return report
-    }
+    if layout.id != 0 {
+        if report := schema_setup(
+            &c.welcome,
+            Welcome_Packet(u64, Control, Seats),
+            "protocol.welcome",
+            public,
+            allocator,
+        ); report.error != .None {
+            return report
+        }
 
-    if report := schema_setup(
-        &c.snapshot,
-        Snapshot_Packet(State, Control, Seats),
-        "protocol.snapshot",
-        public,
-        allocator,
-    ); report.error != .None {
-        return report
+        if report := schema_setup(
+            &c.snapshot,
+            Snapshot_Packet(u64, Control, Seats),
+            "protocol.snapshot",
+            public,
+            allocator,
+        ); report.error != .None {
+            return report
+        }
+    } else {
+        if report := schema_setup(
+            &c.welcome,
+            Welcome_Packet(State, Control, Seats),
+            "protocol.welcome",
+            public,
+            allocator,
+        ); report.error != .None {
+            return report
+        }
+
+        if report := schema_setup(
+            &c.snapshot,
+            Snapshot_Packet(State, Control, Seats),
+            "protocol.snapshot",
+            public,
+            allocator,
+        ); report.error != .None {
+            return report
+        }
     }
 
     if report := schema_setup(&c.facts, Wire_Facts_Packet(Event), "protocol.facts", sc.DEFAULT_OPTIONS, allocator);
@@ -349,15 +382,17 @@ codecs_init :: proc(
     }
 
     for packet, i in packets {
-        if packet.wire_size + sc.HEADER_BYTES > 65536 {
+        size := packet.wire_size
+
+        if packet == &c.welcome || packet == &c.snapshot {
+            size += layout.bytes
+        }
+
+        if size + sc.HEADER_BYTES > 65536 {
             return setup_problem(
                 .Invalid_Schema,
                 packet_names[i],
-                fmt.tprintf(
-                    "wire size %d plus header %d exceeds packet limit 65536",
-                    packet.wire_size,
-                    sc.HEADER_BYTES,
-                ),
+                fmt.tprintf("wire size %d plus header %d exceeds packet limit 65536", size, sc.HEADER_BYTES),
             )
         }
     }
@@ -449,6 +484,13 @@ contract_hash :: proc(
     if timing != .Scheduled {
         h = (h ~ (0x4f42535600000000 | u64(timing))) * 0x100000001b3
         h = (h ~ c.observation.fingerprint) * 0x100000001b3
+    }
+
+    // Only opted-in peers negotiate the public state codec (revision 1).
+    if c.layout.id != 0 {
+        h = (h ~ 0x5354415445570001) * 0x100000001b3
+        h = (h ~ c.layout.id) * 0x100000001b3
+        h = (h ~ u64(c.layout.bytes)) * 0x100000001b3
     }
 
     if replication != 0 {

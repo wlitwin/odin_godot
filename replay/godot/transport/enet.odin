@@ -1,6 +1,7 @@
 package replay_godot_transport
 
 import gd "godot:godot"
+import r "godot:replay"
 import tr "godot:replay/transport"
 
 // ENet supplies construction/addressing; the shared adapter owns the raw peer,
@@ -62,7 +63,8 @@ enet_join :: proc(e: ^Enet, address: string, port: u16, allocator := context.all
         gd.ref_counted_init_ref(peer)
         defer gd.release_ref(peer)
 
-        if !multiplayer_attach(&e.packets, cast(gd.Multiplayer_Peer)peer, 16, allocator) {
+        // A host can announce the other connected peers to a joining client.
+        if !multiplayer_attach(&e.packets, cast(gd.Multiplayer_Peer)peer, r.NET_PEERS, allocator) {
             return false
         }
 

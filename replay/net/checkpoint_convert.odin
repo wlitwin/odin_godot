@@ -1,5 +1,4 @@
 package replay_net
-import sc "godot:replay/schema"
 
 // Explicit complete-world and pending-action conversion. Controls, seat count
 // and control timing stay shared; event schemas may differ (no archived events).
@@ -44,7 +43,8 @@ checkpoint_convert :: proc(
     codec: Checkpoint_Codec
     defer checkpoint_codec_destroy(&codec)
 
-    if err := checkpoint_codec_init(&codec, T, C, B, F, N, true, allocator); err != .None {
+    if err := checkpoint_codec_init(&codec, T, C, B, F, N, true, allocator, layout = target_model.state_codec.layout);
+       err != .None {
         return nil, err
     }
 
@@ -86,9 +86,7 @@ checkpoint_convert :: proc(
         action_schedule = target_model.action_schedule.id,
         authority_policy = target_model.authority.id,
     )
-    maximum :=
-        max(codec.network.welcome.wire_size, max(codec.network.snapshot.wire_size, codec.network.facts.wire_size)) +
-        sc.HEADER_BYTES
+    maximum := largest_packet(&codec.network)
 
     if int(target.settings.egress_bytes_per_pump) < maximum {
         return nil, .Checkpoint_Contract

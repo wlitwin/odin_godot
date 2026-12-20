@@ -34,8 +34,10 @@ connection or scope starts fresh; long local pump stalls discard outstanding
 measurements. Baseline Resyncing on an admitted connection stays eligible. No
 telemetry state is restored from a save or transferred to the successor.
 
-Bounds: 16 peers, 16 seats, 64 received packets per frame, at most one probe and
-one report per peer per second, each packet at most 512 bytes. The component owns
+The default budget covers 16 peers and 16 seats in 512 bytes. The
+[64-seat profile](../net/state_codec.md) allows 64 peers and uses a 736-byte
+packet buffer. The pump accepts up to 64 packets per frame and sends at most
+one probe and one report per peer per second. The component owns
 only its schema allocation and fixed buffers; it never closes its borrowed wire.
 Run `nix develop --command bash tests/replay_telemetry/run.sh` for deterministic
 memory-transport checks and the WASM check. Actual native/browser integration

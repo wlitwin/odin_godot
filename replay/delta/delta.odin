@@ -209,3 +209,19 @@ put16 :: proc(dst: []u8, value: u16) {
 get16 :: proc(src: []u8) -> u16 {
     return u16(src[0]) | u16(src[1]) << 8
 }
+
+// For ordered streams with an outer compressor, XOR the entire fixed-width
+// body in place. Equal regions become zero runs without a second run table.
+// Applying the same base twice restores the source. No partial writes.
+// The caller owns baseline identity, loss recovery and message integrity.
+xor_in_place :: proc(base, body: []u8) -> bool {
+    if len(base) != len(body) || overlaps(base, body) {
+        return false
+    }
+
+    for b, i in base {
+        body[i] ~= b
+    }
+
+    return true
+}

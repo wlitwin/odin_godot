@@ -1,7 +1,5 @@
 package replay_net
 
-import sc "godot:replay/schema"
-
 // Explicit application conversion when the world schema changes. Inputs, action
 // and event schemas and seat count remain shared. Common session/action ledgers
 // are retained; the caller maps the complete source world into a target value.
@@ -45,7 +43,8 @@ checkpoint_convert_state :: proc(
     codec: Checkpoint_Codec
     defer checkpoint_codec_destroy(&codec)
 
-    if err := checkpoint_codec_init(&codec, T, C, A, E, N, true, allocator); err != .None {
+    if err := checkpoint_codec_init(&codec, T, C, A, E, N, true, allocator, layout = target_model.state_codec.layout);
+       err != .None {
         return nil, err
     }
 
@@ -76,9 +75,7 @@ checkpoint_convert_state :: proc(
         action_schedule = target_model.action_schedule.id,
         authority_policy = target_model.authority.id,
     )
-    maximum :=
-        max(codec.network.welcome.wire_size, max(codec.network.snapshot.wire_size, codec.network.facts.wire_size)) +
-        sc.HEADER_BYTES
+    maximum := largest_packet(&codec.network)
 
     if int(target.settings.egress_bytes_per_pump) < maximum {
         return nil, .Checkpoint_Contract

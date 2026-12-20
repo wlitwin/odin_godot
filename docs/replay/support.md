@@ -36,7 +36,7 @@ Steam integration remains experimental and needs live multi-account validation.
 | Surface | Limit |
 | --- | --- |
 | Local Timeline | 2–4096 history frames; 0–4096 events per tick |
-| Authoritative runner | 1–8 playable seats; 16 peer records; 16 queued/recent actions per peer |
+| Authoritative runner | 1–8 seats and 16 peer records by default. [Opt in to up to 64](../../replay/net/state_codec.md). 16 queued/recent actions per peer. |
 | P2P runner | 2–8 participants; 32–1024 history frames; input encoding up to 256 bytes |
 | P2P history configuration | Input delay + prediction + 2 must fit the history window |
 | Complete authority checkpoint | 1 MiB |

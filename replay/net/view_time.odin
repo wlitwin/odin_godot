@@ -180,3 +180,23 @@ sent_view :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, id, tick: u64) -> 
 
     return {}, false
 }
+
+// For custom ordered snapshot streams. The model clock and age estimates
+// use simulation ticks. Only accept a displayed time within the server's
+// independently estimated window. A bad hint receives no additional rewind.
+// For unreliable streams requiring proof of receipt, use the runner's
+// View_Stamp with its sent-snapshot IDs instead.
+bounded_view_age :: proc(tick: u64, presented, estimate, slack, limit: f64) -> f64 {
+    if !(limit > 0 && estimate > 0) {
+        return 0
+    }
+
+    expected := min(estimate, min(f64(tick), limit))
+    age := f64(tick) - presented
+
+    if presented >= 0 && age >= 0 && age <= limit && abs(age - expected) <= slack {
+        return age
+    }
+
+    return expected
+}

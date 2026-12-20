@@ -124,3 +124,15 @@ cache_owns_values_and_does_not_alias_evicted_snapshots :: proc(t: ^testing.T) {
     delta.cache_destroy(&c)
     testing.expect_value(t, track.current_memory_allocated, i64(0))
 }
+
+@(test)
+ordered_compressed_stream_transform :: proc(t: ^testing.T) {
+    base := [7]u8{0, 1, 255, 4, 77, 31, 4}
+    src := [7]u8{0, 1, 5, 4, 78, 31, 255}
+    body := src
+    testing.expect(t, delta.xor_in_place(base[:], body[:]))
+    testing.expect(t, body == [7]u8{0, 0, 250, 0, 3, 0, 251})
+    testing.expect(t, delta.xor_in_place(base[:], body[:]) && body == src)
+    testing.expect(t, !delta.xor_in_place(base[:6], body[:]) && body == src)
+    testing.expect(t, !delta.xor_in_place(body[:6], body[1:]) && body == src)
+}

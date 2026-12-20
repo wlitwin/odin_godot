@@ -24,8 +24,9 @@ checkpoint_codec_init :: proc(
     network: bool = true,
     allocator := context.allocator,
     ownership: Container_Ownership = {},
+    layout: State_Layout = {},
 ) -> Error {
-    return checkpoint_codec_init_owned(c, S, C, A, E, N, network, allocator, ownership, false)
+    return checkpoint_codec_init_owned(c, S, C, A, E, N, network, allocator, ownership, false, layout)
 }
 
 @(private)
@@ -37,6 +38,7 @@ checkpoint_codec_init_owned :: proc(
     allocator: mem.Allocator,
     ownership: Container_Ownership,
     temporary: bool,
+    layout: State_Layout = {},
 ) -> Error {
     if error := container_access(&c.lifetime); error != .None {
         return error
@@ -46,7 +48,7 @@ checkpoint_codec_init_owned :: proc(
         return .Wrong_Phase
     }
 
-    if N < 1 || N > 8 {
+    if N < 1 || N > r.NET_SEATS {
         return .Invalid_Config
     }
 
@@ -61,7 +63,7 @@ checkpoint_codec_init_owned :: proc(
         return .Invalid_Schema
     }
 
-    if network && codecs_init(&c.network, S, C, A, E, N, allocator).error != .None {
+    if network && codecs_init(&c.network, S, C, A, E, N, allocator, layout = layout).error != .None {
         checkpoint_codec_destroy(c)
         return .Invalid_Schema
     }
@@ -327,6 +329,7 @@ checkpoint_decode_values :: proc(
             allocator,
             {allocator = ownership.allocator},
             true,
+            model.state_codec.layout,
         ); err != .None {
             return err
         }
@@ -338,8 +341,13 @@ checkpoint_decode_values :: proc(
         return .Invalid_Schema
     }
 
+    if active.network_ready && active.network.layout != model.state_codec.layout {
+        return .Checkpoint_Contract
+    }
+
     if !active.network_ready {
-        if codecs_init(&active.network, S, C, A, E, N, active.archive.parts[.Header].allocator).error != .None {
+        if codecs_init(&active.network, S, C, A, E, N, active.archive.parts[.Header].allocator, layout = model.state_codec.layout).error !=
+           .None {
             codecs_destroy(&active.network)
             return .Invalid_Schema
         }
@@ -446,9 +454,7 @@ checkpoint_decode_values :: proc(
     }
 
     network_codecs := &active.network
-    maximum :=
-        max(network_codecs.welcome.wire_size, max(network_codecs.snapshot.wire_size, network_codecs.facts.wire_size)) +
-        sc.HEADER_BYTES
+    maximum := largest_packet(network_codecs)
 
     if int(tmp.settings.egress_bytes_per_pump) < maximum {
         return .Invalid_Checkpoint

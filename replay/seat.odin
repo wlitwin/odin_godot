@@ -3,6 +3,13 @@ package replay
 // The most seats a seat set can hold.
 MAX_SEATS :: 64
 
+// Capacity of the authoritative runner in this build. Keep the footprint
+// and the negotiated schemas of the small-game build unchanged. A larger
+// facts packet reserves one action verdict per seat, even at full load.
+NET_SEATS :: #config(REPLAY_NET_SEATS, 8)
+#assert(NET_SEATS >= 8 && NET_SEATS <= MAX_SEATS)
+NET_PEERS :: max(16, NET_SEATS)
+
 // A player's place in a session, counted from 0. A game's own seat count
 // bounds it: with SEATS :: 2 the seats are 0 and 1. A Seat indexes per-seat
 // arrays directly (`positions[seat]`).

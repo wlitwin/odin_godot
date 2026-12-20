@@ -38,7 +38,8 @@ checkpoint_convert_actions :: proc(
     codec: Checkpoint_Codec
     defer checkpoint_codec_destroy(&codec)
 
-    if err := checkpoint_codec_init(&codec, S, C, B, F, N, true, allocator); err != .None {
+    if err := checkpoint_codec_init(&codec, S, C, B, F, N, true, allocator, layout = target_model.state_codec.layout);
+       err != .None {
         return nil, err
     }
 
@@ -82,5 +83,10 @@ checkpoint_convert_actions :: proc(
         action_schedule = target_model.action_schedule.id,
         authority_policy = target_model.authority.id,
     )
+
+    if int(target.settings.egress_bytes_per_pump) < largest_packet(&codec.network) {
+        return nil, .Checkpoint_Contract
+    }
+
     return checkpoint_encode(&target, target_model, allocator, &codec)
 }

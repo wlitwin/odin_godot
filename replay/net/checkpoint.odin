@@ -679,7 +679,7 @@ checkpoint_valid :: proc(cp: ^Checkpoint($S, $C, $A, $N), model: Model(S, C, A, 
         return false
     }
 
-    #assert(N >= 1 && N <= 8)
+    #assert(N >= 1 && N <= r.NET_SEATS)
 
     if model.complete_state {
         if !complete_codec_valid(model.complete_codec) {
@@ -714,6 +714,7 @@ checkpoint_valid :: proc(cp: ^Checkpoint($S, $C, $A, $N), model: Model(S, C, A, 
        int(cp.header.local_seat) > N ||
        !config_valid(checkpoint_config(cp.header, cp.settings)) ||
        model.state_valid == nil ||
+       !state_codec_valid(model.state_codec) ||
        !replication_config_valid(model.replication) ||
        !model.state_valid(cp.frame.state) {
         return false
@@ -738,7 +739,7 @@ checkpoint_valid :: proc(cp: ^Checkpoint($S, $C, $A, $N), model: Model(S, C, A, 
         return false
     }
 
-    mask := (u64(1) << uint(N)) - 1
+    mask := transmute(u64)r.seats_below(N)
 
     if (cp.header.joins | cp.header.leaves | cp.header.fresh) & ~mask != 0 || cp.header.fresh & ~cp.header.joins != 0 {
         return false

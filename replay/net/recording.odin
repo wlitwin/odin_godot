@@ -8,7 +8,7 @@ import d "godot:replay/diagnostic"
 // verification. Admission, transport, scheduling and presentation are not rerun:
 // their accepted/rejected decisions are already represented in each batch.
 recording_model :: proc(model: ^Model($S, $C, $A, $E, $N)) -> d.Recording_Model(S, Batch(C, A, N), Net_Event(E)) {
-    #assert(N >= 1 && N <= 8)
+    #assert(N >= 1 && N <= r.NET_SEATS)
 
     if model == nil ||
        model.control_valid == nil ||
@@ -32,7 +32,7 @@ recording_batch_valid :: proc(model: ^Model($S, $C, $A, $E, $N), input: Batch(C,
         return false
     }
 
-    mask := (u64(1) << uint(N)) - 1
+    mask := transmute(u64)r.seats_below(N)
 
     if (input.joins | input.leaves | input.fresh) &~ mask != 0 {
         return false

@@ -9,7 +9,7 @@ import tr "godot:replay/transport"
 TEXT_BYTES :: 240
 HISTORY :: 64
 OUTBOX :: 128
-MAX_PEERS :: 32
+MAX_PEERS :: max(32, r.NET_PEERS)
 PENDING :: 8
 @(private)
 PACKET_KIND :: u16(0x434d)

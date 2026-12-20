@@ -30,7 +30,7 @@ client_init :: proc(
 
     stage := "client"
     defer setup_finish(setup, result, stage, "initialization failed at this step")
-    #assert(Seats >= 1 && Seats <= 8)
+    #assert(Seats >= 1 && Seats <= r.NET_SEATS)
 
     if model.complete_state {
         if report := complete_codec_check(model.complete_codec); report.error != .None {
@@ -175,8 +175,17 @@ client_init :: proc(
         c.complete_charge = bytes
     }
 
-    if report := codecs_init(&c.codecs, State, Control, Action, Event, Seats, allocator, model.replication.id != 0);
-       report.error != .None {
+    if report := codecs_init(
+        &c.codecs,
+        State,
+        Control,
+        Action,
+        Event,
+        Seats,
+        allocator,
+        model.replication.id != 0,
+        model.state_codec.layout,
+    ); report.error != .None {
         return setup_assign(setup, report)
     }
 
@@ -266,11 +275,11 @@ client_init :: proc(
     c.input_sent = make([]Input_Sent, cfg.history, allocator)
 
     if !model.complete_state {
-        if !delta.cache_init(&c.snapshot_rx, c.codecs.snapshot.wire_size, cfg.snapshot_history, allocator) {
+        if !delta.cache_init(&c.snapshot_rx, snapshot_bytes(&c.codecs), cfg.snapshot_history, allocator) {
             return .Invalid_Config
         }
 
-        c.snapshot_scratch = make([]u8, c.codecs.snapshot.wire_size, allocator)
+        c.snapshot_scratch = make([]u8, snapshot_bytes(&c.codecs), allocator)
         c.snapshot_ticks = make([]u64, cfg.snapshot_history, allocator)
     }
 
@@ -1065,9 +1074,8 @@ client_receive :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), by
         c.phase, c.rejection = .Rejected, packet.reason
     case .Welcome:
         packet: Welcome_Packet(State, Control, Seats)
-        _, report = sc.unpack(&c.codecs.welcome, &packet, bytes, expected)
 
-        if report.error != .None ||
+        if !unpack_welcome(&c.codecs, c.model.state_codec, &packet, bytes, expected) ||
            packet.generation == 0 ||
            packet.serial == 0 ||
            int(packet.seat) > Seats ||
@@ -1551,7 +1559,7 @@ client_apply_snapshot :: proc(c: ^Client($State, $Control, $Action, $Event, $Sea
     if best >= 0 {
         bytes, _, found := delta.cache_find(&c.snapshot_rx, c.snapshot_rx.ids[best])
 
-        if !found || sc.decode(&c.codecs.snapshot, &c.pending, bytes).error != .None {
+        if !found || !decode_snapshot(&c.codecs, c.model.state_codec, &c.pending, bytes) {
             return .Invalid_Frame
         }
 

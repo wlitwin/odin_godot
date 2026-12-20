@@ -7,14 +7,14 @@ import tr "godot:replay/transport"
 import view "godot:replay/view"
 import delta "godot:replay/delta"
 
-MAX_PEERS :: 16
+MAX_PEERS :: r.NET_PEERS
 INPUT_WINDOW :: 8
 // Ceiling for Config.input_delay_max; below INPUT_WINDOW so every input
 // packet still repeats each tick's sample INPUT_WINDOW times.
 INPUT_DELAY_MAX :: 6
 ACTION_CAPACITY :: 16
-GAME_EVENTS :: 32
-WIRE_EVENTS :: 40 // 32 gameplay occurrences + up to eight action verdicts
+GAME_EVENTS :: max(32, r.NET_SEATS)
+WIRE_EVENTS :: GAME_EVENTS + r.NET_SEATS
 PROTOCOL_VERSION :: u64(7)
 Token :: [16]u8
 
@@ -150,6 +150,7 @@ Runner_Ownership :: struct {
 Runner_Retains :: r.Owner_Retains
 
 Model :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
+    state_codec:     State_Codec(State),
     complete_state:  bool, // managed mode requires complete transactions and an explicit codec
     complete_codec:  Complete_Codec(State, Net_Event(Event)),
     authority:       Authority_Policy(State, Event),

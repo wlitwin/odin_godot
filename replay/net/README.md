@@ -58,8 +58,9 @@ carry game-defined payloads. Source zero is reserved by the network runner for
 action verdicts; gameplay emits from nonzero semantic sources.
 
 The runner supports one complete public or [authored partial prediction group](groups.md),
-one control and action type, one to eight player seats, and up to sixteen
-connections including observers. It refuses unscoped player prediction when
+one control and action type, and by default up to eight player seats and
+sixteen connections including observers. See [capacity and state codecs](state_codec.md)
+for the 64-seat profile, custom public serialization and projection of local controls. It refuses unscoped player prediction when
 the public projection omits authority-only state. [Recipient views](replication.md)
 can filter snapshots, controls and events for players with validated prediction
 groups, or for observers. Native and Claimball tests cover group projection,

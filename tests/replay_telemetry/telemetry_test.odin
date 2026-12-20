@@ -29,7 +29,7 @@ AUTHORITY :: telemetry.Binding {
 SCOPE :: telemetry.Scope{7, 1, 19}
 
 open :: proc(f: ^Fixture) {
-    assert(transport.memory_init(&f.memory, 33, {3, 256, 512, 16384}, {latency_ticks = 20, retry_ticks = 1}))
+    assert(transport.memory_init(&f.memory, 33, {3, 256, telemetry.PACKET_BYTES, 16384}, {latency_ticks = 20, retry_ticks = 1}))
 
     for &ep, i in f.endpoints {
         assert(transport.memory_open(&f.memory, &ep, transport.Peer_Id(i + 1)))
@@ -94,7 +94,7 @@ inject :: proc(
     epoch := u64(1),
     channel := transport.Channel.Unreliable,
 ) {
-    bytes: [512]u8
+    bytes: [telemetry.PACKET_BYTES]u8
     assert(
         schema.pack(&f.host.codec, packet, {kind = telemetry.PACKET_KIND, epoch = epoch, content = 19}, bytes[:]).error ==
         .None,

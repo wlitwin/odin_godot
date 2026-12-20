@@ -101,12 +101,25 @@ text :: proc(value: ^Name) -> string {
 
 // The default name of a seat, numbered from 1 for people: seat 0 is "Seat 1".
 seat_name :: proc(seat: r.Seat) -> Name {
-    assert(seat >= 0 && seat < 8)
-    return {bytes = {0 = 'S', 1 = 'e', 2 = 'a', 3 = 't', 4 = ' ', 5 = u8('0') + u8(r.seat_number(seat))}, length = 6}
+    assert(seat >= 0 && seat < r.MAX_SEATS)
+    number := u8(r.seat_number(seat))
+    result := Name {
+        bytes = {0 = 'S', 1 = 'e', 2 = 'a', 3 = 't', 4 = ' '},
+        length = 5,
+    }
+
+    if number >= 10 {
+        result.bytes[result.length] = '0' + number / 10
+        result.length += 1
+    }
+
+    result.bytes[result.length] = '0' + number % 10
+    result.length += 1
+    return result
 }
 
 initial :: proc($N: int, automatic: bool = false, playing: bool = false) -> Lobby(N) {
-    #assert(N >= 1 && N <= 8)
+    #assert(N >= 1 && N <= r.MAX_SEATS)
     l := Lobby(N) {
         leader    = automatic ? r.NO_SEAT : 0,
         automatic = automatic,
@@ -122,7 +135,7 @@ initial :: proc($N: int, automatic: bool = false, playing: bool = false) -> Lobb
 }
 
 valid :: proc(l: Lobby($N)) -> bool {
-    if N < 1 || N > 8 {
+    if N < 1 || N > r.MAX_SEATS {
         return false
     }
 

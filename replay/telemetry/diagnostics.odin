@@ -6,8 +6,10 @@ import tr "godot:replay/transport"
 
 // Session metadata, never simulation state. Measurements include application
 // pumping/queueing at both ends and are not pure transport or one-way latency.
-MAX_PEERS :: 16
-MAX_SEATS :: 16
+MAX_PEERS :: r.NET_PEERS
+MAX_SEATS :: r.NET_PEERS
+// Ten wire bytes per row, in addition to the header and probe metadata.
+PACKET_BYTES :: max(512, 96 + 10 * MAX_SEATS)
 INTERVAL_MS :: u64(1000)
 STALE_MS :: u64(5000)
 PACKET_KIND :: u16(0x4447)
@@ -59,7 +61,7 @@ Diagnostics :: struct {
     count: int,
     now, sequence, report_seen, report_at, next_report, rejected: u64,
     rows:     [MAX_SEATS]Row,
-    rxb, txb: [512]u8,
+    rxb, txb: [PACKET_BYTES]u8,
 }
 
 init :: proc(d: ^Diagnostics, allocator := context.allocator) -> bool {
@@ -87,7 +89,7 @@ destroy :: proc(d: ^Diagnostics) {
 
 handles :: proc(bytes: []u8) -> bool {
     meta, _, report := sc.inspect(bytes)
-    return report.error == .None && meta.kind == PACKET_KIND && len(bytes) <= 512
+    return report.error == .None && meta.kind == PACKET_KIND && len(bytes) <= PACKET_BYTES
 }
 
 // Bindings are supplied by the admitted session, not discovered from packets.

@@ -817,3 +817,44 @@ array :: proc(
         }
     }
 }
+
+// A custom public state encoder owns the entire representation. Refuse to
+// hand it a value whose tags require automatic field filtering. Callers
+// check that the type is a Replay value (no pointers or cycles) first.
+allows_custom_public_codec :: proc(t: typeid) -> bool {
+    return custom_public_info(type_info_of(t))
+}
+
+@(private)
+custom_public_info :: proc(info: ^reflect.Type_Info) -> bool {
+    if info == nil {
+        return false
+    }
+
+    #partial switch v in reflect.type_info_base(info).variant {
+    case reflect.Type_Info_Struct:
+        for field, i in v.types[:v.field_count] {
+            if tag, tagged := reflect.struct_tag_lookup(reflect.Struct_Tag(v.tags[i]), "replay"); tagged {
+                if hidden, known := tag_options(tag); hidden || !known {
+                    return false
+                }
+            }
+
+            if !custom_public_info(field) {
+                return false
+            }
+        }
+    case reflect.Type_Info_Array:
+        return custom_public_info(v.elem)
+    case reflect.Type_Info_Enumerated_Array:
+        return custom_public_info(v.elem)
+    case reflect.Type_Info_Union:
+        for variant in v.variants {
+            if !custom_public_info(variant) {
+                return false
+            }
+        }
+    }
+
+    return true
+}

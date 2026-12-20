@@ -1,5 +1,7 @@
 package replay_transport
 
+import r "godot:replay"
+
 Peer_Mapping :: struct {
     logical, physical: Peer_Id,
 }
@@ -10,7 +12,7 @@ Peer_Mapping :: struct {
 Remap :: struct {
     ready:    bool,
     base:     Transport,
-    mappings: [16]Peer_Mapping,
+    mappings: [r.NET_PEERS]Peer_Mapping,
     count:    int,
 }
 

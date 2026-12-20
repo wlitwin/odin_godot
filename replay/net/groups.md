@@ -70,9 +70,10 @@ More elaborate boundary extrapolation and history policies remain unimplemented.
 
 ## Supported group configurations
 
-One group per player client is implemented, with one to eight seats in the
-existing runner. It uses the authority's `State` type: zeroing absent members
-excludes them from simulation but does not reduce storage size or bandwidth.
+Each player client has one group. The runner supports up to eight seats by
+default and up to 64 with the [large-room build](state_codec.md). Each group
+uses the authority's `State` type. Zeroing absent members excludes them from
+simulation while retaining the full in-memory size and default schema width.
 Claimball's boundary fields also increase the size of that state. Different
 projected state types, multiple independent groups, and automatic dependency
 analysis remain unimplemented. [Recipient views](replication.md)

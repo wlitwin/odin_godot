@@ -65,7 +65,7 @@ accepted_ledger_init :: proc(
     max_bytes: u64 = 8 * 1024 * 1024,
     allocator := context.allocator,
 ) -> Error {
-    if len(ledger.entries) != 0 || epoch == 0 || N < 1 || N > 8 {
+    if len(ledger.entries) != 0 || epoch == 0 || N < 1 || N > r.NET_SEATS {
         return .Invalid_Config
     }
 
@@ -166,7 +166,7 @@ accepted_validate :: proc(entry: Accepted_Input($C, $A, $N), model: Model($S, C,
         return false
     }
 
-    mask := (u64(1) << uint(N)) - 1
+    mask := transmute(u64)r.seats_below(N)
 
     if (b.joins | b.leaves | b.fresh) & ~mask != 0 || b.fresh & ~b.joins != 0 {
         return false

@@ -136,7 +136,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         input_newest   = peer.input_newest,
     }
 
-    if sc.encode(&s.codecs.snapshot, packet, tx.scratch).error != .None {
+    if !encode_snapshot(&s.codecs, s.model.state_codec, &packet, tx.scratch) {
         return
     }
 
@@ -187,6 +187,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         kind := encoding == .Lz4 ? Kind.Snapshot_Delta_Lz4 : Kind.Snapshot_Delta
 
         if tx.shuffle_enabled &&
+           s.codecs.layout.id == 0 &&
            len(s.codecs.snapshot.arrays) > 0 &&
            (!candidate || n >= max(SHUFFLE_MIN_CANDIDATE, len(tx.scratch) / 16)) {
             better_limit := limit - SHUFFLE_SIGNATURE_BYTES
@@ -405,7 +406,7 @@ client_snapshot :: proc(
     compressed: bool,
 ) {
     if snapshot_lz4_kind(expected.kind) && !c.lz4_snapshots_enabled ||
-       expected.kind == u16(Kind.Snapshot_Delta_Shuffled) && !c.snapshot_shuffle_enabled {
+       expected.kind == u16(Kind.Snapshot_Delta_Shuffled) && (!c.snapshot_shuffle_enabled || c.codecs.layout.id != 0) {
         c.stats.rejected_packets += 1
         return
     }
@@ -519,7 +520,7 @@ client_snapshot :: proc(
     )
     packet: Snapshot_Packet(State, Control, Seats)
 
-    if sc.decode(&c.codecs.snapshot, &packet, canonical).error != .None {
+    if !decode_snapshot(&c.codecs, c.model.state_codec, &packet, canonical) {
         c.stats.rejected_packets += 1
         return
     }

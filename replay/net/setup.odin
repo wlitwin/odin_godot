@@ -277,6 +277,14 @@ model_check :: proc(model: Model($S, $C, $A, $E, $N)) -> Setup_Report {
 
 @(private)
 model_policy_check :: proc(model: Model($S, $C, $A, $E, $N), include_group := true) -> Setup_Report {
+    if !state_codec_valid(model.state_codec) || model.complete_state && model.state_codec.layout.id != 0 {
+        return setup_problem(
+            .Invalid_Model,
+            "model.state_codec",
+            "expected a complete public value codec or no override",
+        )
+    }
+
     if include_group && !group_config_valid(model.group) {
         if model.group.id == 0 {
             return setup_problem(
