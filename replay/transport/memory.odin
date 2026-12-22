@@ -14,6 +14,9 @@ import sc "godot:replay/schema"
 Faults :: struct {
     latency_ticks, jitter_ticks:         u32,
     loss_permyriad, duplicate_permyriad: u32,
+    // Hold selected datagrams long enough to allow overtaking even
+    // when ordinary jitter is zero. Never change reliable ordering.
+    reorder_permyriad, reorder_ticks: u32,
     retry_ticks:    u32,
     bytes_per_tick: u32,
 }
@@ -53,6 +56,10 @@ Pending :: struct {
     count:         int,
 }
 
+Memory_Stats :: struct {
+    sent, delivered, dropped, retried, duplicated, held, reordered: u64,
+}
+
 Memory :: struct {
     allocator:     mem.Allocator,
     config:        Memory_Config,
@@ -67,6 +74,8 @@ Memory :: struct {
     trace:         []Trace,
     trace_count, trace_dropped: int,
     trace_hash: u64,
+    stats: Memory_Stats,
+    latest: []u64, // highest delivered unreliable sequence per direction
 }
 
 Memory_Endpoint :: struct {
@@ -100,6 +109,7 @@ memory_init :: proc(
     m.generations = make([]u64, cfg.peers + 1, allocator)
     m.packets = make([]Pending, cfg.packets, allocator)
     m.link_free = make([]u64, (cfg.peers + 1) * (cfg.peers + 1), allocator)
+    m.latest = make([]u64, len(m.link_free), allocator)
     m.bytes = make([]u8, cfg.packets * cfg.packet_bytes, allocator)
     m.trace = make([]Trace, cfg.trace_entries, allocator)
     return true
@@ -110,6 +120,7 @@ memory_destroy :: proc(m: ^Memory) {
     delete(m.generations, m.allocator)
     delete(m.packets, m.allocator)
     delete(m.link_free, m.allocator)
+    delete(m.latest, m.allocator)
     delete(m.bytes, m.allocator)
     delete(m.trace, m.allocator)
     m^ = {}
@@ -169,6 +180,10 @@ memory_set_faults :: proc(m: ^Memory, faults: Faults) -> bool {
         hash = (hash ~ u64(faults.bytes_per_tick)) * 0x100000001b3
     }
 
+    if faults.reorder_permyriad > 0 {
+        hash = (hash ~ u64(faults.reorder_permyriad)) * 0x100000001b3
+        hash = (hash ~ u64(faults.reorder_ticks)) * 0x100000001b3
+    }
     note(m, Trace{tick = m.now, kind = .Fault_Change, payload_hash = hash})
     return true
 }
@@ -214,6 +229,8 @@ faults_valid :: proc(f: Faults) -> bool {
         f.jitter_ticks <= 10000 &&
         f.retry_ticks > 0 &&
         f.retry_ticks <= 10000 &&
+        f.reorder_permyriad <= 10000 && f.reorder_ticks <= 10000 &&
+        (f.reorder_permyriad == 0 || f.reorder_ticks > 0) &&
         f.loss_permyriad <= 10000 &&
         f.duplicate_permyriad <= 10000
     )
@@ -256,6 +273,7 @@ memory_send :: proc(user: rawptr, to: Peer_Id, channel: Channel, bytes: []u8) ->
         return .Backpressure
     }
 
+    if duplicate {m.stats.duplicated += 1}
     for _ in 0 ..< needed {
         for &packet, i in m.packets {
             if packet.active {
@@ -264,6 +282,11 @@ memory_send :: proc(user: rawptr, to: Peer_Id, channel: Channel, bytes: []u8) ->
 
             m.sequence += 1
             jitter := r.rng_next(&m.rng) % (u64(m.faults.jitter_ticks) + 1)
+            if channel == .Unreliable && m.faults.reorder_permyriad > 0 &&
+               r.rng_next(&m.rng) % 10000 < u64(m.faults.reorder_permyriad) {
+                jitter += u64(m.faults.reorder_ticks)
+                m.stats.held += 1
+            }
             start := m.now
 
             if m.faults.bytes_per_tick != 0 {
@@ -352,6 +375,11 @@ memory_receive :: proc(user: rawptr, dst: []u8) -> Received {
 
     src := m.bytes[best * m.config.packet_bytes:best * m.config.packet_bytes + packet.count]
     copy(dst, src)
+    if packet.channel == .Unreliable {
+        link := int(packet.from) * (m.config.peers + 1) + int(packet.to)
+        if packet.sequence < m.latest[link] {m.stats.reordered += 1}
+        m.latest[link] = max(m.latest[link], packet.sequence)
+    }
     packet.active = false
     note(m, Trace{m.now, packet.sequence, .Deliver, packet.from, packet.to, sc.digest(src)})
     return result
@@ -393,6 +421,12 @@ memory_close :: proc(user: rawptr) {
 
 @(private)
 note :: proc(m: ^Memory, event: Trace) {
+    #partial switch event.kind {
+    case .Send: m.stats.sent += 1
+    case .Deliver: m.stats.delivered += 1
+    case .Drop: m.stats.dropped += 1
+    case .Retry: m.stats.retried += 1
+    }
     if m.trace_count < len(m.trace) {
         m.trace[m.trace_count] = event
         m.trace_count += 1

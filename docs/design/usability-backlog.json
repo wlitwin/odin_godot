@@ -1999,5 +1999,89 @@
     "reference_scorecard": "tests/solo_to_multiplayer/reference-results.json",
     "human_trial": "P5-06",
     "human_pairs_measured": 0
+  },
+  "replay_responsiveness": {
+    "board_id": "b_2f234e560a6c45fc",
+    "roadmap": "replay/net/responsiveness.md",
+    "phases": [
+      {
+        "task_id": "t_7db062067e2e4942",
+        "title": "Define the responsive Replay client and test its defaults",
+        "acceptance": "Document the plan. Implement typed prediction and presentation policies, ownership selection, correction feedback and a bounded lifecycle for sparse projected events. Verify pure native behavior and compilation on WASM.",
+        "status": "complete",
+        "validation": "Replay predictor binds one simulation callback. Action plans validate masks and timing. Ownership selection reuses view.Sample_Source. Bounded command feedback emits view.Change with scoped identities and timeout/reset cancellation. tests/replay_net/run.sh passed 208 native tests (205 baseline), WASM check and 64-seat fixture.",
+        "test_diagnosis": "The first test compile rejected an untyped Odin set literal. Replaced it with explicit policy comparisons and reran the full suite."
+      },
+      {
+        "task_id": "t_b7e15b0e7aea4f24",
+        "title": "Use Replay prediction and effect reconciliation in the shooter",
+        "acceptance": "Refactor the game, consolidate simulation paths and client timing, migrate ownership and feedback, preserve server decisions and test correction and cancellation.",
+        "status": "complete",
+        "validation": "The shooter now shares player_order, grenade motion and weapon/drive rules with the server, binds Replay Predictor and resolves owned 3D pose columns. One scoped receipt store replaces separate duplicate and timeout paths. Passed snapshot, responses, latency, action, driver, feedback, ordnance, secondary, tube and breach checks.",
+        "test_diagnosis": "Odin requires slice.enumerated_array for policy rows and a local mutable copy for a filtered Order. Fixed compilation with both changes. Lifecycle tests now check Replay receipts instead of a private muzzle dictionary."
+      },
+      {
+        "task_id": "t_992b0ce53b82479f",
+        "title": "Bring network simulation and diagnostics into Workshop",
+        "acceptance": "Build a local playable client with real authority behind controlled latency, loss, jitter and reordering. Provide Workshop control and diagnostics and test them.",
+        "status": "complete",
+        "validation": "Added deterministic datagram holds and counters in Replay memory transport. Workshop Network launches real local authority and joined client with live settings, saved results, and policy list. 24 transport tests, editor lifecycle and all five map previews, rendered network lab, scripted playtest via workshop.sh network-check, ten release filter tests passed.",
+        "test_diagnosis": "Transport test found the new hold was missing from queue scheduling. Applied it before latency. First editor exercise exposed stale SpinBox text replacing profile values, now commit text only for focused inputs. Probe launch fixed map catalogue lookup and drains audio before shutdown. Repeated editor and playtest checks clean."
+      },
+      {
+        "task_id": "t_721641798d0c43d0",
+        "title": "Verify and document the Replay workflow",
+        "acceptance": "Exercise framework, rendering, Workshop and multiplayer. Document developer examples, tradeoffs, measurements and failure diagnoses; address remaining issues.",
+        "status": "complete",
+        "validation": "Documented API usage, authority boundaries and measurements. Passed 208 Replay networking, 24 transport, 37 view and 226 Shooter model tests, the 64-seat fixture, 64-player ENet, mixed-path gateway, 16 rendered test scenes, actual editor launch plus report, real input and a local Chrome 64-slot round from a clean web export. Git whitespace checks passed. No publication or deployment.",
+        "test_diagnosis": "Fixed a chart error by iterating the PackedFloat32Array and normalized profile numbers after CLI parsing. The short forced-quit editor probe also logged grab_focus on the original plugin without launching a test. Full editor lifecycle and editor-dispatched playtest passed cleanly. Details in replay/net/responsiveness.md."
+      }
+    ]
+  },
+  "replay_playtesting": {
+    "board_id": "b_1f3be4a978a14649",
+    "roadmap": "replay/testing/README.md",
+    "phases": [
+      {
+        "task_id": "t_cf87861a7f8e488f",
+        "title": "Adaptive networking and developer ergonomics",
+        "acceptance": "Fix late confirmation, tune playout, diagnose connection quality. Generate named snapshot offsets, separate the large controller, HUD, transport, world and terrain responsibilities. Expose reusable Replay test primitives.",
+        "status": "complete",
+        "validation": "Replay 209 tests, 64-seat stress, WASM, new testing loopback and Shooter snapshot, rendered Network, response, latency, vehicle and action scenarios passed. No missing or duplicate frames at 100 or 500 ms RTT. Verified host load, ping, gaps and stall indicators.",
+        "test_diagnosis": "An asymptotically tiny jitter value kept the extra delay alive, now snapped to zero. Generated enum strides needed explicit casts at the Godot i64 boundary."
+      },
+      {
+        "task_id": "t_a74150018ad74789",
+        "title": "Batch playtesting in Workshop",
+        "acceptance": "Run seeded accelerated real matches and overlay spatial data, measure outcomes, weapons, spawns, tactics, navigation, vehicles, damage and objective control.",
+        "status": "complete",
+        "validation": "50 complete 16-bot Deep Junction rounds, 15 blue / 35 red. Repeated two seeds with identical tickets, duration and captures. Also 32-bot samples on all four outdoor maps and 64-bot runs on two recorded all five vehicle types. Rendered all nine overlay layers and opened a hotspot in the simulation.",
+        "test_diagnosis": "The initial destruction counter assumed an index within static props. Changed it to world block lookup after a long game reached a destroyed piece. Explicitly release the rendered test viewport before Godot shutdown. Trials exposed no default crews on small rosters, addressed in the bot phase."
+      },
+      {
+        "task_id": "t_2c8f4fda662e4713",
+        "title": "Validate navigation after destruction",
+        "acceptance": "Exercise bridge, staircase, barrier, collapse and rubble states, model route losses and adapt bot decisions including detours and repairs.",
+        "status": "complete",
+        "validation": "229 model tests passed including bidirectional dropped-deck checks, real engineer welds, intact and hypothetical stair, rubble, door and live surveys. Godot Simulation and bridge renders plus deploy, feedback, menu and roster passed. A 32-seat Frost Sound batch now used four vehicle classes.",
+        "test_diagnosis": "A directional sweep used the static deck as the moving argument. Reversed it and tested both toward and away. A short-lived syntax error in the additional regression fixture was fixed before rerunning the model and trial builds."
+      },
+      {
+        "task_id": "t_b0d4550cf99145c6",
+        "title": "Capture and replay gameplay and delivery",
+        "acceptance": "Build local recording and offline reproduction of movement, actions, timing and world edits with transport evidence. Provide a Godot viewer for playback, seeking and inspection.",
+        "status": "complete",
+        "validation": "Recorded real movement, vehicle and grenade tests. Offline room reproduction matched 215 predicted inputs twice through loss and jitter. ENet delivery reproduced 161 frames and 1277 RPCs. Rendered Iron Quarter rewind and forward playback matched all final terrain and snapshot values. Corrupt page rejected.",
+        "test_diagnosis": "A recording started just after welcome can already depend on a same-tick anchor. Captures now seed the decoder from its retained anchors at entry. Renamed a viewer variable shadowing Object.free and removed two unparented controls. Retested with clean exits."
+      },
+      {
+        "task_id": "t_82ad0b8e4e2f4be7",
+        "title": "Measure regressions and validate the whole workflow",
+        "acceptance": "Automate repeatable CPU, frame, memory and bandwidth measurements, baseline and regression comparisons. Exercise framework, multiplayer, game, editor and documentation, fix regressions and record limits.",
+        "status": "complete",
+        "validation": "Two three-run Iron Quarter comparisons passed all 15 budgets. A 50% injected CPU, p95 frame, payload and video memory increase failed exactly the four intended checks. Replay 210 network, 64-seat and WASM, 229 model, 25 offline tests, 63 LAN peers plus host, 80 rendered scenarios across resumed runs, two lighting backends, live Workshop on all five maps, trial-to-Simulation handoff and a 64-seat local Chrome round passed. No deployment.",
+        "test_diagnosis": "Verbose output traced intermittent playback test shutdown leaks to rain and wind voices. Wait for the mixer before exiting. A simulated JOIN kill-camera fixture skipped the real feedback owner reset, now set and asserted. A mock tab process sometimes waited at Metal teardown, replaced with actual plugin and batch tests in the disposable editor. One scan-abort warning at exit did not recur. See PLAYTEST_ROADMAP.md."
+      }
+    ]
   }
 }

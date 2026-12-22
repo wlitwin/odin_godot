@@ -291,7 +291,7 @@ projection_select :: proc(
 
     for source in ([2]^Projection(Entity, Value){predicted, observed}) {
         for item in source.items[:source.count] {
-            if (item.view.owner == local) != (source == predicted) {
+            if sample_source(item.view.owner, local) != source.source {
                 continue
             }
 
@@ -314,4 +314,20 @@ projection_select :: proc(
     copy(dst.items, dst.scratch[:count])
     dst.count, dst.scope, dst.tick, dst.source, dst.ready = count, predicted.scope, predicted.tick, .Mixed, true
     return .None
+}
+
+// The normal path for a single property or a custom packed 3D pose.
+// Ownership comes from the authority, never a speculative mount request.
+// Zero means no owner. An unavailable local sample uses observation.
+sample_source :: proc(
+    owner, local: u16, available := true, policy: Sample_Policy = .Local_Predicted_Remote_Observed,
+) -> Sample_Source {
+    switch policy {
+    case .Authoritative: return .Authoritative
+    case .Observed: return .Observed
+    case .Predicted: return available ? .Predicted : .Observed
+    case .Local_Predicted_Remote_Observed:
+        return available && local != 0 && owner == local ? .Predicted : .Observed
+    }
+    return .Observed
 }

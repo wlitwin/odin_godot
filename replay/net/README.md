@@ -28,6 +28,10 @@ authority state on a delayed display clock. Mixed presentation can delay remote
 events that would otherwise be speculative. If the game sets a policy directly
 on a temporary journal, it must reinstall that policy after reset.
 
+## Local input on custom snapshots
+
+For a game with its own packet format, start with the [prediction and responsiveness workflow](responsiveness.md). Declare action timing, bind one shared step to `Predictor`, select presentation by ownership and route sparse command receipts through `Feedback`. The normal Session runner already coordinates its own prediction timeline and presentation journal.
+
 ## Gameplay model
 
 Instantiate `Model(State, Control, Action, Event, Seats)` and supply:

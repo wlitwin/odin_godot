@@ -175,3 +175,36 @@ real_transport_delay_preserves_backpressure_and_connection_state :: proc(t: ^tes
     transport.close(&wa)
     testing.expect(t, !transport.peer_connected(&wrapped, 1))
 }
+
+@(test)
+explicit_reordering_counts_actual_overtakes_without_jitter :: proc(t: ^testing.T) {
+    m: transport.Memory
+    testing.expect(t, transport.memory_init(&m, cfg = {2, 8, 8, 1}))
+    defer transport.memory_destroy(&m)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&m, &a, 1)
+    transport.memory_open(&m, &b, 2)
+    ta, tb := transport.memory_transport(&a), transport.memory_transport(&b)
+    defer transport.close(&ta)
+    defer transport.close(&tb)
+    f := transport.DEFAULT_FAULTS
+    f.reorder_permyriad = 10000
+    testing.expect(t, !transport.memory_set_faults(&m, f))
+    f.reorder_ticks = 4
+    testing.expect(t, transport.memory_set_faults(&m, f))
+    transport.send(&ta, 2, .Unreliable, []u8{1})
+    transport.send(&ta, 2, .Reliable, []u8{2})
+    transport.memory_advance(&m, 1)
+    out: [8]u8
+    rx := transport.receive(&tb, out[:])
+    testing.expect(t, rx.state == .Received && out[0] == 2 && m.stats.held == 1)
+    testing.expect(t, transport.memory_set_faults(&m, transport.DEFAULT_FAULTS))
+    transport.send(&ta, 2, .Unreliable, []u8{3})
+    transport.memory_advance(&m, 2)
+    rx = transport.receive(&tb, out[:])
+    testing.expect(t, rx.state == .Received && out[0] == 3 && m.stats.reordered == 0)
+    transport.memory_advance(&m, 4)
+    rx = transport.receive(&tb, out[:])
+    testing.expect(t, rx.state == .Received && out[0] == 1 && m.stats.reordered == 1)
+    testing.expect(t, m.stats.sent == 3 && m.stats.delivered == 3 && m.trace_dropped > 0)
+}

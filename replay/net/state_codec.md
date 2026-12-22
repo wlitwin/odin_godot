@@ -41,13 +41,15 @@ For a completely custom message layout, `replay/schema.pack_bytes` and `unpack_b
 
 ## Predict local controls on an existing transport
 
+Start with [Predictor and the action policies](responsiveness.md) to bind the step once, keep live effects separate from replay and inspect corrections. The primitive below backs that workflow.
+
 `Client_Projection(State, Control, Capacity)` is a bounded value history for games that receive latest-state snapshots with input acknowledgments. The authority may publish a later tick with the same acknowledgment while it holds the last received input. Keep snapshot ordering and sequence ordering distinct.
 
 1. Call `projection_reset` at admission, respawn or a possession change. Validate snapshot scope and ordering in the caller.
 2. Call `projection_step` once for each fresh numbered control. On success, present immediate feedback from the projected state. If the window is full, keep sending inputs and wait for an acknowledgment before predicting more.
 3. Call `projection_reconcile` with validated authority state and its last consumed sequence. Replay discards acknowledged inputs and reapplies the rest in order. A stale acknowledgment fails without changing the projection. The caller supplies the current read-only boundary, such as observed vehicle hulls. Never play sounds or mutate the scene inside the step callback.
 
-The shooter uses this API with both ENet and dedicated rooms. The game still owns its compressed broadcast, sparse destruction stream and room handshake. Its native World occupies 261,792 bytes on the tested arm64 build. Its network view starts with 4,800 floats (19,200 bytes) and sends equipment, terrain and effects separately. The game’s event pool allows 2,252 occurrences per tick. A public state codec alone cannot replace that event and recovery design.
+The shooter uses its Predictor wrapper with both ENet and dedicated rooms. The game still owns its compressed broadcast, sparse destruction stream and room handshake. Its native World occupies 261,792 bytes on the tested arm64 build. Its network view starts with 4,800 floats (19,200 bytes) and sends equipment, terrain and effects separately. The game’s event pool allows 2,252 occurrences per tick. A public state codec alone cannot replace that event and recovery design.
 
 ## Use the displayed time on a custom transport
 

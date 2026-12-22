@@ -83,3 +83,17 @@ import diagnostic "godot:replay/diagnostic"
     display: rgd.Contact_View(3, 2)
     rgd.session_render_sample(s, &display, bodies)
 }
+
+@(require) responsive :: proc() {
+    step :: proc(state: ^int, control: int, wall: ^int) {state^ = min(state^ + control, wall^)}
+    p: net.Predictor(int, int, int, 8)
+    cap := 10
+    net.predictor_reset(&p, 0, 0, step)
+    net.predict(&p, 1, 2, &cap)
+    net.reconcile(&p, 1, 1, &cap)
+    f: net.Feedback(u32, 16)
+    cancel: [16]view.Change(u32)
+    net.feedback_reset(&f, 1, 0, cancel[:])
+    net.feedback(&f, net.action_rule(), net.feedback_id(&f, 1, 0), .Start, 8, 6)
+    net.feedback_advance(&f, 10, 1, cancel[:])
+}

@@ -49,6 +49,8 @@ and reliable retry delay. Reliable packets remain queued through a 100% loss
 blackout; unreliable packets drop. Reliable order is preserved even when later
 packets become ready first. Full queues return backpressure without partial sends.
 
+Set `reorder_permyriad` and `reorder_ticks` together to hold selected unreliable packets even when jitter is zero. Probability is per 10,000. Zero probability preserves the existing seeded schedule. `memory.stats.held` counts delayed datagrams. `memory.stats.reordered` counts unreliable deliveries overtaken by a later datagram in that direction, including those delayed by jitter. The counters continue after the detailed trace fills. Sends count the extra copies created by duplication.
+
 This models the service contract of reliable/unreliable channels, not ENet's
 congestion/retransmission algorithm. It does not establish a real-network result.
 Reproduction requires the initial config/seed, timed fault changes, input/send
