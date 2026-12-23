@@ -33,6 +33,7 @@ The library remains experimental. Start with the
 - [Godot Hello and Loot scenes](../examples/replay_hello/README.md)
 - [Presentation contract](view/README.md)
 - [Explicit event folding](event_folding.md)
+- [Perception, reaction timing and steering](perception/README.md)
 - [Editor authoring workflow and tools](editor/README.md)
 - [Typed scene adapters and view declarations](godot/adapter-bindings.md)
 - [Authored archetypes and scene ownership](godot/archetypes.md)
