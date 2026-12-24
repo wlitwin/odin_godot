@@ -12,6 +12,7 @@
 , odin
 , src
 , crossLinuxCC ? null
+, crossArm64CC ? null
 , crossWindowsCC ? null
 , crossWindowsLibdirs ? null   # mcfgthreads/lib — needed to self-contain the Windows DLL
 }:
@@ -19,7 +20,8 @@
 let
   isDarwin = stdenvNoCC.hostPlatform.isDarwin;
   # Where the NATIVE core dll lands (the cross cores pick their own dirs below).
-  nativePlatformDir = if isDarwin then "macos" else "linux";
+  nativePlatformDir = if isDarwin then "macos"
+    else if stdenvNoCC.hostPlatform.isAarch64 then "linux-arm64" else "linux";
   nativeDllExt      = if isDarwin then "dylib" else "so";
 in
 stdenvNoCC.mkDerivation ({
@@ -29,6 +31,7 @@ stdenvNoCC.mkDerivation ({
 
   nativeBuildInputs = [ odin ]
     ++ lib.optional (crossLinuxCC != null) crossLinuxCC
+    ++ lib.optional (crossArm64CC != null) crossArm64CC
     ++ lib.optional (crossWindowsCC != null) crossWindowsCC;
 
   buildPhase = ''
@@ -51,6 +54,11 @@ stdenvNoCC.mkDerivation ({
       echo "dist: cross-building Linux core .so"
       ODIN_CROSS_LINUX_CC=${crossLinuxCC}/bin/x86_64-unknown-linux-gnu-gcc \
         CORE_ONLY=1 bash build/build_cross.sh linux "" "$PWD/out/bin/linux"
+    ''}
+    ${lib.optionalString (crossArm64CC != null && nativePlatformDir != "linux-arm64") ''
+      echo "dist: cross-building Linux ARM64 core .so"
+      ODIN_CROSS_LINUX_ARM64_CC=${crossArm64CC}/bin/aarch64-unknown-linux-gnu-gcc \
+        CORE_ONLY=1 bash build/build_cross.sh linux-arm64 "" "$PWD/out/bin/linux-arm64"
     ''}
     ${lib.optionalString (crossWindowsCC != null) ''
       echo "dist: cross-building Windows core .dll"

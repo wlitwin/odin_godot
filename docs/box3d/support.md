@@ -10,9 +10,9 @@ requirements than drawing body poses.
 | --- | --- |
 | macOS arm64 | Native backend, Godot authoring, separate Kit/Replay samples, and desktop export |
 | Linux x86_64 | Functional desktop export and host/client runs under translation on an arm64 VM; independent native-hardware performance needs validation |
-| WebAssembly | Threaded SIMD for the offline example and Shooter client debris |
-| Windows x64 | MinGW cross export and Shooter debris tests under CrossOver on macOS. Native Windows validation remains separate. |
-| Intel macOS | Shooter universal export tested under Rosetta |
+| WebAssembly | Threaded SIMD for the offline example and client-side debris |
+| Windows x64 | MinGW cross export and client debris tests under CrossOver on macOS. Native Windows validation remains separate. |
+| Intel macOS | Universal export tested under Rosetta |
 | Mobile and other architectures | Require target-specific build and runtime validation |
 | Mixed target deterministic matches | Unsupported; exact physics uses same-build, same-target identity |
 

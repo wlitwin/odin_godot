@@ -42,8 +42,9 @@
         # from cache.nixos.org — `nix develop .#cross` / `nix build .#dist-cross` fetch, not
         # build, them. They live in a SEPARATE `devShells.cross` (below) rather than the
         # default shell so a plain `nix develop` pulls nothing extra.
-        # build/build_cross.sh reads these from ODIN_CROSS_{LINUX,WINDOWS}_CC.
+        # build/build_cross.sh reads these from ODIN_CROSS_{LINUX,LINUX_ARM64,WINDOWS}_CC.
         crossLinuxCC   = "${pkgs.pkgsCross.gnu64.stdenv.cc}/bin/x86_64-unknown-linux-gnu-gcc";
+        crossArm64CC = "${pkgs.pkgsCross.aarch64-multiplatform.stdenv.cc}/bin/aarch64-unknown-linux-gnu-gcc";
         crossWindowsCC = "${pkgs.pkgsCross.mingwW64.stdenv.cc}/bin/x86_64-w64-mingw32-gcc";
         # mingw's default `mcf` thread model auto-pulls -lmcfgthread; we static-link it for a
         # self-contained DLL, so build_cross.sh needs its lib dir (-L) at link time.
@@ -144,12 +145,14 @@
           name = "odin_godot-cross";
           packages = toolchain;
           ODIN_CROSS_LINUX_CC = crossLinuxCC;
+          ODIN_CROSS_LINUX_ARM64_CC = crossArm64CC;
           ODIN_CROSS_WINDOWS_CC = crossWindowsCC;
           ODIN_CROSS_WINDOWS_LIBDIRS = crossWindowsLibdirs;
           shellHook = ''
             ${godotHook}
             echo "odin_godot CROSS shell"
             echo "  linux  CC: $ODIN_CROSS_LINUX_CC"
+            echo "  arm64   CC: $ODIN_CROSS_LINUX_ARM64_CC"
             echo "  windows CC: $ODIN_CROSS_WINDOWS_CC"
           '';
         };
@@ -193,6 +196,7 @@
           inherit odin;
           src = self;
           crossLinuxCC = pkgs.pkgsCross.gnu64.stdenv.cc;
+          crossArm64CC = pkgs.pkgsCross.aarch64-multiplatform.stdenv.cc;
           crossWindowsCC = pkgs.pkgsCross.mingwW64.stdenv.cc;
           crossWindowsLibdirs = "${pkgs.pkgsCross.mingwW64.windows.mcfgthreads}/lib";
         };

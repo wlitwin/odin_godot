@@ -86,7 +86,8 @@ run_target() {
     echo "== cross target: $target =="
     local out="$OUTBASE/$target"
     local rc=0
-    bash "$ROOT/build/build_cross.sh" "$target" "$PROJ" "$out" || rc=$?
+    # Odin also writes temporary LLVM files to its working directory.
+    (cd "$OUTBASE" && bash "$ROOT/build/build_cross.sh" "$target" "$PROJ" "$out") || rc=$?
     if [[ $rc -eq 3 ]]; then
         echo "  SKIP: no $target cross toolchain (rc=3)"
         return
@@ -98,7 +99,7 @@ run_target() {
     check_obj "$out/libodin_godot$ext"  "$fre" "odin_godot_init"   "core $target"
     check_obj "$out/libodinscripts$ext" "$fre" "odin_scripts_boot" "scripts $target"
     check_obj "$out/libodinscripts$ext" "$fre" "odin_scripts_abi_fingerprint" "scripts ABI handshake $target"
-    if [[ "$target" == linux ]]; then
+    if [[ "$target" == linux || "$target" == linux-arm64 ]]; then
         check_linux_runtime "$out/libodin_godot.so"
         check_linux_runtime "$out/libodinscripts.so"
     fi
@@ -106,6 +107,7 @@ run_target() {
 
 echo "cross-build smoke  (root: $ROOT)"
 run_target linux   "ELF 64-bit.*x86-64"            ".so"
+run_target linux-arm64 "ELF 64-bit.*(aarch64|ARM64)" ".so"
 run_target windows "PE32\+|x86-64.*(PE|MS Windows)" ".dll"
 
 echo "=========================================================="

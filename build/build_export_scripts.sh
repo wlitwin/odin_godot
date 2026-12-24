@@ -16,9 +16,9 @@
 # scripts. ODIN_EXPORT_PROBES=1 (env) keeps them for a test that drives the export.
 #
 # Usage: build_export_scripts.sh <PROJECT_DIR> <TARGET> <OUT_DLL>
-#   TARGET ∈ { macos, linux, windows }   (web uses build_export_wasm.sh)
+#   TARGET ∈ { macos, linux, linux-arm64, windows }   (web uses build_export_wasm.sh)
 #
-# Cross-compile note: linux/windows targets pass `-target:<os>_amd64`. Odin can emit
+# Cross-compile note: Linux and Windows targets select an explicit architecture. Odin can emit
 # the object, but producing a final .so/.dll requires the matching cross LINKER on
 # PATH (lld is in the dev shell; a full sysroot may still be needed). Verified here:
 # macOS arm64 and translated Linux x86_64 Box3D exports have functional Gate C
@@ -33,7 +33,8 @@ ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 # compiler path — ODIN_GD_ATTRS, build_scriptgen/run_scriptgen, atomic_odin_dll).
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 PROJ="$1"
-TARGET="$2"
+EXPORT_PLATFORM="$2"
+TARGET="$EXPORT_PLATFORM"
 OUT="$3"
 SCRIPTS="$PROJ/scripts"
 # Module dlls publish beside the main one (same dir, same target extension) — the
@@ -58,6 +59,7 @@ EXTRA=()
 case "$TARGET" in
     macos)   ;;                                   # native host arch
     linux)   EXTRA+=(-target:linux_amd64) ;;
+    linux-arm64) TARGET=linux; EXTRA+=(-target:linux_arm64) ;;
     windows) EXTRA+=(-target:windows_amd64) ;;
     *) echo "build_export_scripts.sh: unsupported target '$TARGET'" >&2; exit 2 ;;
 esac
@@ -84,8 +86,9 @@ build_one_export_dir() {
     check_module_isolation "$dir"
     run_scriptgen "$dir" "$PROJ"
     if [[ "$TARGET" == windows && -n "${ODIN_CROSS_WINDOWS_CC:-}" ]] ||
-       [[ "$TARGET" == linux && -n "${ODIN_CROSS_LINUX_CC:-}" ]]; then
-        bash "$ROOT/build/build_cross.sh" "$TARGET" "$PROJ" "$OUTDIR" --script "$dir" "$out" \
+       [[ "$EXPORT_PLATFORM" == linux && -n "${ODIN_CROSS_LINUX_CC:-}" ]] ||
+       [[ "$EXPORT_PLATFORM" == linux-arm64 && -n "${ODIN_CROSS_LINUX_ARM64_CC:-}" ]]; then
+        bash "$ROOT/build/build_cross.sh" "$EXPORT_PLATFORM" "$PROJ" "$OUTDIR" --script "$dir" "$out" \
             -o:"$OPT" "${ODIN_GD_ATTRS[@]}" ${SCRIPT_BUILD_FLAGS:-}
         return
     fi

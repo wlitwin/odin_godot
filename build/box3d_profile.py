@@ -311,7 +311,7 @@ def native_test_evidence(source, manifest):
 
 def cross_evidence(source, manifest, repo, target):
     arch = manifest['machine']
-    require(target != current_target() or arch != platform.machine(), 'native target requires native test evidence')
+    require(target != current_target() or arch != ('arm64' if platform.machine() == 'aarch64' else platform.machine()), 'native target requires native test evidence')
     require(manifest['target'] == target and manifest['ctest'] == 'not_run', 'wrong cross build target')
     reference = native_input(Path(manifest['reference']), repo, current_target())
     require(reference['shared_metadata_executed'] and
@@ -331,8 +331,9 @@ def cross_evidence(source, manifest, repo, target):
                 and image[pe+24:pe+26] == b'\x0b\x02', 'expected Windows PE32+ x64')
         require(b'ogb3.dll\0' in (source.parent/'libogb3.dll.a').read_bytes(), 'wrong import library')
     elif target == 'linux':
-        require(arch == 'x86_64' and image[:6] == b'\x7fELF\x02\x01' and image[18:20] == b'\x3e\0',
-                'expected Linux x86_64')
+        expected = {'x86_64': 62, 'arm64': 183}.get(arch)
+        require(expected and image[:6] == b'\x7fELF\x02\x01' and int.from_bytes(image[18:20], 'little') == expected,
+                f'expected Linux {arch}')
     else:
         require(image[:4] == bytes.fromhex('cffaedfe') and
                 int.from_bytes(image[4:8], 'little') == {'arm64':0x100000c, 'x86_64':0x1000007}[arch],

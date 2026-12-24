@@ -20,6 +20,9 @@ macos.release    = "res://addons/odin_godot/bin/macos/libodin_godot.dylib"
 linux.debug.x86_64    = "res://addons/odin_godot/bin/linux/libodin_godot.so"
 linux.release.x86_64  = "res://addons/odin_godot/bin/linux/libodin_godot.so"
 
+linux.debug.arm64     = "res://addons/odin_godot/bin/linux-arm64/libodin_godot.so"
+linux.release.arm64   = "res://addons/odin_godot/bin/linux-arm64/libodin_godot.so"
+
 windows.debug.x86_64   = "res://addons/odin_godot/bin/windows/libodin_godot.dll"
 windows.release.x86_64 = "res://addons/odin_godot/bin/windows/libodin_godot.dll"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
 # Cross-compile the odin_godot extension (CORE dll + a project's SCRIPTS dll) for
-# linux_amd64 / windows_amd64 from a macOS (or Linux) host.
+# linux_amd64 / linux_arm64 / windows_amd64 from a macOS (or Linux) host.
 #
 # WHY a separate script: Odin's built-in linker driver refuses to CROSS-LINK a dll
 # ("Linking for cross compilation for this platform is not yet supported"). So we
@@ -12,6 +12,7 @@
 #
 # The cross C compilers come from the Nix dev shell, exported as:
 #   ODIN_CROSS_LINUX_CC    (pkgsCross.gnu64.stdenv.cc      -> x86_64-unknown-linux-gnu-cc)
+#   ODIN_CROSS_LINUX_ARM64_CC (pkgsCross.aarch64-multiplatform.stdenv.cc)
 #   ODIN_CROSS_WINDOWS_CC  (pkgsCross.mingwW64.stdenv.cc   -> x86_64-w64-mingw32-cc)
 # If unset, the script falls back to the conventional triple-prefixed name on PATH and
 # SKIPS (exit 3) with a clear message when the toolchain is unavailable — so callers /
@@ -22,9 +23,9 @@
 # drives the exported game.
 #
 # Usage:
-#   build_cross.sh <linux|windows> [PROJECT_DIR] [OUT_DIR]
+#   build_cross.sh <linux|linux-arm64|windows> [PROJECT_DIR] [OUT_DIR]
 #     PROJECT_DIR defaults to tests/phase35 (a project with a scripts/ dir).
-#     OUT_DIR     defaults to <PROJECT_DIR>/bin/<linux|windows>.
+#     OUT_DIR     defaults to <PROJECT_DIR>/bin/<linux|linux-arm64|windows>.
 #
 # Run inside the Nix dev shell, e.g.:
 #   nix develop --command bash -c 'bash build/build_cross.sh linux'
@@ -35,15 +36,22 @@ set -euo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 # Shared helpers (ODIN, ODIN_GD_ATTRS, build_scriptgen/run_scriptgen, cleanup registry).
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
-TARGET="${1:?usage: build_cross.sh <linux|windows> [PROJECT_DIR] [OUT_DIR]}"
+TARGET="${1:?usage: build_cross.sh <linux|linux-arm64|windows> [PROJECT_DIR] [OUT_DIR]}"
 PROJ="${2:-$ROOT/tests/phase35}"
 SCRIPTS="$PROJ/scripts"
 
 case "$TARGET" in
-    linux)
+    linux|linux-arm64)
         ODIN_TARGET="linux_amd64"
         EXT=".so"
-        if [[ -n "${ODIN_CROSS_LINUX_CC:-}" ]]; then
+        if [[ "$TARGET" == linux-arm64 ]]; then
+            TARGET=linux
+            ODIN_TARGET=linux_arm64
+            CC="${ODIN_CROSS_LINUX_ARM64_CC:-$(command -v aarch64-unknown-linux-gnu-gcc aarch64-linux-gnu-gcc 2>/dev/null | head -1 || true)}"
+            if [[ -z "$CC" && "$(uname -s)" == Linux && "$(uname -m)" == aarch64 ]]; then
+                CC="$(command -v cc || true)"
+            fi
+        elif [[ -n "${ODIN_CROSS_LINUX_CC:-}" ]]; then
             CC="$ODIN_CROSS_LINUX_CC"
         elif [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]]; then
             # Use the native compiler wrapper for a same-host target. Nix also
@@ -81,7 +89,7 @@ case "$TARGET" in
         LINK_LIBS+=(-Wl,-Bstatic -lmcfgthread -Wl,-Bdynamic)
         ;;
     *)
-        echo "build_cross.sh: unknown target '$TARGET' (expected linux|windows)" >&2
+        echo "build_cross.sh: unknown target '$TARGET' (expected linux|linux-arm64|windows)" >&2
         exit 2
         ;;
 esac
@@ -90,7 +98,7 @@ esac
 # A CORE_ONLY build compiles no scripts.
 if [[ "${CORE_ONLY:-0}" != 1 ]]; then odin_gd_export_probes build_cross.sh; fi
 
-OUT_DIR="${3:-$PROJ/bin/$TARGET}"
+OUT_DIR="${3:-$PROJ/bin/$1}"
 mkdir -p "$OUT_DIR"
 BOX3D_RUNTIME_DIR="$OUT_DIR"
 BOX3D_CROSS=1

@@ -601,7 +601,7 @@ target_ext :: proc(target: string) -> string {
     switch target {
     case "windows":
         return ".dll"
-    case "linux":
+    case "linux", "linux-arm64":
         return ".so"
     case:
         return ".dylib" // macos (web handled separately)
@@ -612,6 +612,8 @@ target_ext :: proc(target: string) -> string {
 @(private = "file")
 detect_target :: proc(features: ^godot.Packed_String_Array) -> string {
     n := godot.packed_string_array_size(features)
+    // Godot provides architecture and OS as independent, unordered tags.
+    linux_target, arm64 := false, false
 
     for i in 0 ..< n {
         s := godot.packed_string_array_get(features, i64(i))
@@ -622,12 +624,18 @@ detect_target :: proc(features: ^godot.Packed_String_Array) -> string {
         case "macos":
             return "macos"
         case "linux", "linuxbsd":
-            return "linux"
+            linux_target = true
+        case "arm64", "aarch64":
+            arm64 = true
         case "windows":
             return "windows"
         case "web":
             return "web"
         }
+    }
+
+    if linux_target {
+        return arm64 ? "linux-arm64" : "linux"
     }
 
     return ""

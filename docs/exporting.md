@@ -95,17 +95,17 @@ whole application universal.
 ## Cross-compile for Linux or Windows
 
 odin_godot cross-builds the Linux `.so` and Windows `.dll` (core + scripts) from macOS.
-Odin's own driver refuses to *cross-link* a dll, so `build/build_cross.sh` emits a single
-relocatable object and links it with a Nix
-cross **gcc wrapper** (`pkgsCross.gnu64` / `pkgsCross.mingwW64`) that carries the target glibc
-/ mingw sysroot:
+`build/build_cross.sh` asks Odin to emit a relocatable object in DLL mode, then uses the Nix cross compiler for the target ABI. Pick `linux` for x86-64, `linux-arm64` for AArch64, or `windows` for x64.
 
 ```sh
 nix develop .#cross --command bash -c 'bash build/build_cross.sh linux   tests/phase35'
+nix develop .#cross --command bash -c 'bash build/build_cross.sh linux-arm64 tests/phase35'
 nix develop .#cross --command bash -c 'bash build/build_cross.sh windows tests/phase35'
 ```
 
-Both cross builds retain the object emitted in DLL mode. Windows uses Odin’s `DllMain`. Linux links `_odin_entry_point` and `_odin_exit_point` as the ELF initialization and cleanup hooks. A library built in ordinary object mode can load without initializing the Odin allocator. The desktop export plugin uses the corresponding cross linker for each scripts library in the cross shell. Prebuild the matching core into the project’s extension path before running Godot export.
+For Linux ARM64, install the matching Godot export template and set the Linux preset’s architecture to `arm64`. The plugin reads the architecture and OS tags in either order. The cross shell sets `ODIN_CROSS_LINUX_ARM64_CC` to the AArch64 GCC wrapper. Include `linux.release.arm64` and `linux.debug.arm64` paths in the project’s extension manifest and match the architecture of any native add-ons.
+
+All three targets retain the object emitted in DLL mode. Windows uses Odin’s `DllMain`. Linux links `_odin_entry_point` and `_odin_exit_point` as the ELF initialization and cleanup hooks. A library built in ordinary object mode can load without initializing the Odin allocator. The desktop export plugin uses the corresponding cross linker for each scripts library in the cross shell. Prebuild the matching core into the project’s extension path before running Godot export.
 
 `tests/cross/run.sh` checks output format, architecture, and exported entry
 symbols. It reports SKIP if the cross toolchain is unavailable. These checks

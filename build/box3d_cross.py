@@ -28,10 +28,10 @@ def build(target, arch, reference, cache):
     host = native_input(reference, ROOT, current_target())
     if not host['shared_metadata_executed']:
         raise ValueError("The reference must be executable on the build host")
-    if target == current_target() and arch == platform.machine():
+    if target == current_target() and arch == ('arm64' if platform.machine() == 'aarch64' else platform.machine()):
         raise ValueError("Use build_box3d.sh for the native target")
-    if arch != "x86_64" and not (target == "macos" and arch == "arm64"):
-        raise ValueError("Expected desktop x86_64 or macOS arm64")
+    if arch != "x86_64" and not (target in ("macos", "linux") and arch == "arm64"):
+        raise ValueError("Expected desktop x86_64 or Linux/macOS arm64")
     cache.mkdir(parents=True, exist_ok=True)
     dep = json.loads((ROOT / "box3d/dependency.json").read_text())
     engine = prepare_source(ROOT, cache, dep)
@@ -41,7 +41,8 @@ def build(target, arch, reference, cache):
     if target == 'macos':
         flags.append("-DCMAKE_OSX_ARCHITECTURES=" + arch)
     else:
-        flags.append("-DCMAKE_C_COMPILER=" + os.environ["ODIN_CROSS_" + target.upper() + "_CC"])
+        tool = "LINUX_ARM64" if target == "linux" and arch == "arm64" else target.upper()
+        flags.append("-DCMAKE_C_COMPILER=" + os.environ["ODIN_CROSS_" + tool + "_CC"])
     if target == 'windows':
         libs = " ".join("-L"+d for d in shlex.split(os.environ.get("ODIN_CROSS_WINDOWS_LIBDIRS", "")))
         flags += ["-DCMAKE_EXE_LINKER_FLAGS=" + libs,
@@ -59,7 +60,8 @@ def build(target, arch, reference, cache):
             config = tmp / 'mingw.cmake'
             config.write_text('cmake_language(DEFER CALL set_target_properties ogb3_shared PROPERTIES PREFIX "")\n')
             flags.append("-DCMAKE_PROJECT_INCLUDE=" + str(config))
-        env = dict(os.environ, NIX_DONT_SET_RPATH_x86_64_unknown_linux_gnu='1')
+        env = dict(os.environ, NIX_DONT_SET_RPATH_x86_64_unknown_linux_gnu='1',
+                   NIX_DONT_SET_RPATH_aarch64_unknown_linux_gnu='1')
         subprocess.run(['cmake', '-S', ROOT / 'box3d/native', '-B', tmp, *flags,
                         '-DOGB3_ENGINE_SOURCE=' + str(engine)], check=True, env=env)
         subprocess.run(['cmake', '--build', tmp, '--parallel', os.getenv('JOBS','6')], check=True, env=env)

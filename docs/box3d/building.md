@@ -87,6 +87,8 @@ python3 -B build/box3d_cross.py windows "$PWD/.box3d-cache/build/Release/libogb3
 
 The last line gives the target DLL path. Set `BOX3D_NATIVE_LIBRARY` to that path and `BOX3D_CROSS=1` for the matching target export only. Keep the manifest, import library and engine image together. Use `linux` for Linux x64 or `macos --arch x86_64` for an Intel slice on Apple Silicon. The helper verifies source and capacity agreement with a tested native build and records binary checks separately from target execution. Run the exported game as a further check.
 
+For a Linux ARM64 client, use `python3 -B build/box3d_cross.py linux "$PWD/.box3d-cache/build/Release/libogb3.dylib" "$PWD/.box3d-cache" --arch arm64` inside the cross shell. Select that backend for both core and script compilation. The build checks the ELF machine and capacity profile against the native reference.
+
 The supported Windows cross-export path uses a MinGW x64 DLL named `ogb3.dll`. Its paired import library is used for linking. The integration test uses Box3D for cosmetic client debris. No cross-target physics history is exchanged.
 
 ## Export the offline browser example

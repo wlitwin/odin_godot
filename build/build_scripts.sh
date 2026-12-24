@@ -32,7 +32,11 @@ CORE_DLL="$BIN/libodin_godot.$DLL_EXT"
 if [[ "$ROOT" == */addons/odin_godot ]]; then
     case "$DLL_EXT" in
         dylib) CORE_PLAT=macos ;;
-        so) CORE_PLAT=linux ;;
+        so)
+            case "$(uname -m)" in
+                aarch64|arm64) CORE_PLAT=linux-arm64 ;;
+                *) CORE_PLAT=linux ;;
+            esac ;;
         dll) CORE_PLAT=windows ;;
     esac
     CORE_DLL="$ROOT/bin/$CORE_PLAT/libodin_godot.$DLL_EXT"

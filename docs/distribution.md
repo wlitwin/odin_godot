@@ -11,6 +11,7 @@ export target. See [exporting.md](exporting.md) for the export procedure.
 > |----------|-------------|---------|
 > | macOS arm64 | native | **verified** (full test suite + exported `.app`) |
 > | Web / WASM | native (emscripten) | **verified in a real browser** |
+> | Linux ARM64 | **cross-build verified** (AArch64 ELF, entry and runtime hooks) | Use the Linux ARM64 template and an AArch64 host for runtime tests. |
 > | Linux x86-64 | **cross-build verified** (ELF `.so`, entry symbol exported) | **not run here** (needs a Linux host / CI) |
 > | Windows x86-64 | **cross-build verified** (PE `.dll`, entry symbol exported) | **not run here** (needs Windows / CI) |
 >
@@ -51,7 +52,8 @@ addons/odin_godot/
   odin_godot.gdextension          multi-platform manifest (macos/linux/windows/web)
   bin/
     macos/libodin_godot.dylib      prebuilt core (always)
-    linux/libodin_godot.so         prebuilt core (dist-cross only)
+    linux/libodin_godot.so         Linux x86-64 core
+    linux-arm64/libodin_godot.so   Linux ARM64 core
     windows/libodin_godot.dll      prebuilt core (dist-cross only)
   core/  godot/  gdext/  libgd/  runtime/   the Odin `godot:` collection
   kit/  play/  replay/             multiplayer/gameplay source collections
@@ -97,6 +99,7 @@ directly:
 ```sh
 # core + scripts for a project, into <project>/bin/<target>/:
 nix develop .#cross --command bash -c 'bash build/build_cross.sh linux   tests/phase35'
+nix develop .#cross --command bash -c 'bash build/build_cross.sh linux-arm64 tests/phase35'
 nix develop .#cross --command bash -c 'bash build/build_cross.sh windows tests/phase35'
 
 # core only (CORE_ONLY=1), into an explicit dir:

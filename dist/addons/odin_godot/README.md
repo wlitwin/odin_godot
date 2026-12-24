@@ -4,7 +4,7 @@ Attach [Odin](https://odin-lang.org) `.odin` scripts to nodes in Godot 4.8+.
 The addon registers `_ready`, `_process`, signals, `@export`, and methods
 with the engine. The scripts compile into a native library.
 
-Prebuilt desktop cores target macOS arm64, Linux x86-64, and Windows x86-64.
+Prebuilt desktop cores target macOS arm64, Linux x86-64 and ARM64, and Windows x86-64.
 The release consumer check runs on macOS; Linux and Windows cores are
 cross-build checked, with runtime validation still required on those targets.
 
@@ -135,7 +135,8 @@ All bundled under [`docs/`](docs/index.md):
 
 **Desktop** (macOS/Linux/Windows): export normally — an editor export plugin compiles your
 scripts and bundles them into the build. The prebuilt cores for all three desktop platforms
-ship in this addon (`bin/macos`, `bin/linux`, `bin/windows`).
+ship in this addon (`bin/macos`, `bin/linux`, `bin/linux-arm64`, `bin/windows`).
+For Linux ARM64, choose the `arm64` export architecture and use a matching Linux template. A cross build uses `ODIN_CROSS_LINUX_ARM64_CC` for linking.
 
 **Web/WASM:** there is **no prebuilt web binary** — the whole extension (core + your scripts)
 is ahead-of-time linked into one Emscripten module *per project*. The editor's export plugin
