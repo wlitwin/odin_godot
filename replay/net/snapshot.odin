@@ -25,7 +25,7 @@ Snapshot_Tx :: struct {
     features_received, parts_enabled, lz4_enabled, recent_facts_enabled: bool,
     fact_repair_enabled, feature_reply_pending, fact_repair_sent, action_copies_enabled: bool,
     checkpoint_compression, checkpoint_shuffle, checkpoint_reliable, observer_names:     bool,
-    compact_observations, compact_recent_facts: bool,
+    compact_observations, compact_recent_facts, compact_deltas: bool,
     fact_repair_last:     u64,
     part_bytes:           int,
     part_wire:            []u8,
@@ -65,6 +65,7 @@ snapshot_tx_reset :: proc(tx: ^Snapshot_Tx) {
     tx.fact_repair_last = 0
     tx.compact_observations = false
     tx.compact_recent_facts = false
+    tx.compact_deltas = false
     tx.action_copies_enabled = false
     tx.checkpoint_compression, tx.checkpoint_shuffle, tx.checkpoint_reliable, tx.observer_names =
         false, false, false, false
@@ -169,9 +170,12 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
     compressed := false
     shuffle_saved := u64(0)
 
+    method := Kind.Snapshot
     if s.cfg.delta_snapshots && !tx.force_full && tx.baseline_id != 0 {
+        header := Delta_Header{peer.generation, peer.serial, tx.baseline_id, tx.baseline_hash, packet.snapshot_id, target_hash}
+        header_bytes := delta_header_size(header, tx.compact_deltas)
         payload := s.txb[sc.HEADER_BYTES:]
-        limit := max(0, min(len(payload) - DELTA_HEADER_BYTES, len(tx.scratch) - DELTA_HEADER_BYTES - 1))
+        limit := max(0, min(len(payload) - header_bytes, len(tx.scratch) - header_bytes - 1))
         workspace: ^delta.Lz4_Workspace
 
         if tx.lz4_enabled {
@@ -181,7 +185,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         n, encoding, candidate := delta.encode_smallest(
             tx.baseline,
             tx.scratch,
-            payload[DELTA_HEADER_BYTES:DELTA_HEADER_BYTES + limit],
+            payload[header_bytes:header_bytes + limit],
             workspace,
         )
         kind := encoding == .Lz4 ? Kind.Snapshot_Delta_Lz4 : Kind.Snapshot_Delta
@@ -207,18 +211,18 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
                     &s.codecs.snapshot,
                     tx.baseline,
                     tx.scratch,
-                    payload[DELTA_HEADER_BYTES +
-                    SHUFFLE_SIGNATURE_BYTES:DELTA_HEADER_BYTES +
+                    payload[header_bytes +
+                    SHUFFLE_SIGNATURE_BYTES:header_bytes +
                     SHUFFLE_SIGNATURE_BYTES +
                     better_limit],
                     &s.delta_workspace,
                     s.shuffle_workspace,
                 ); better {
-                    prior := candidate ? n : len(tx.scratch) - DELTA_HEADER_BYTES
+                    prior := candidate ? n : len(tx.scratch) - header_bytes
                     n = count + SHUFFLE_SIGNATURE_BYTES
                     shuffle_saved = u64(prior - n)
                     put64(
-                        payload[DELTA_HEADER_BYTES:DELTA_HEADER_BYTES + SHUFFLE_SIGNATURE_BYTES],
+                        payload[header_bytes:header_bytes + SHUFFLE_SIGNATURE_BYTES],
                         s.codecs.snapshot.shuffle_fingerprint,
                     )
                     candidate, kind = true, .Snapshot_Delta_Shuffled
@@ -227,20 +231,15 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         }
 
         if candidate {
-            put64(payload[0:8], peer.generation)
-            put64(payload[8:16], peer.serial)
-            put64(payload[16:24], tx.baseline_id)
-            put64(payload[24:32], tx.baseline_hash)
-            put64(payload[32:40], packet.snapshot_id)
-            put64(payload[40:48], target_hash)
-            meta.kind = u16(kind)
+            method = kind
+            meta.kind = u16(write_delta_header(payload[:header_bytes], header, kind))
 
-            if sc.pack_bytes(s.codecs.snapshot.fingerprint, meta, payload[:DELTA_HEADER_BYTES + n], s.txb).error !=
+            if sc.pack_bytes(s.codecs.snapshot.fingerprint, meta, payload[:header_bytes + n], s.txb).error !=
                .None {
                 return
             }
 
-            size = sc.HEADER_BYTES + DELTA_HEADER_BYTES + n
+            size = sc.HEADER_BYTES + header_bytes + n
             compressed = true
         }
     }
@@ -272,7 +271,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         tx.part_size, tx.part_next, tx.part_cached = size, 0, false
         tx.part_tick, tx.part_digest, tx.part_hash = frame.tick, sc.digest(s.txb[:size]), target_hash
         tx.part_compressed, tx.part_lz4, tx.part_shuffled =
-            compressed, snapshot_lz4_kind(meta.kind), meta.kind == u16(Kind.Snapshot_Delta_Shuffled)
+            compressed, snapshot_lz4_kind(u16(method)), method == .Snapshot_Delta_Shuffled
         tx.part_shuffle_saved = shuffle_saved
         server_snapshot_parts_flush(s, index)
         return
@@ -319,11 +318,11 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
     tx.force_full = false
     peer.snapshot_sent = s.timeline.head
 
-    if snapshot_lz4_kind(meta.kind) {
+    if snapshot_lz4_kind(u16(method)) {
         s.stats.lz4_snapshots += 1
     }
 
-    if meta.kind == u16(Kind.Snapshot_Delta_Shuffled) {
+    if method == .Snapshot_Delta_Shuffled {
         s.stats.shuffled_snapshots += 1
         s.stats.shuffle_bytes_saved += shuffle_saved
     }
@@ -404,9 +403,10 @@ client_snapshot :: proc(
     bytes: []u8,
     expected: sc.Envelope_Meta,
     compressed: bool,
+    part_id: u64 = 0,
 ) {
-    if snapshot_lz4_kind(expected.kind) && !c.lz4_snapshots_enabled ||
-       expected.kind == u16(Kind.Snapshot_Delta_Shuffled) && (!c.snapshot_shuffle_enabled || c.codecs.layout.id != 0) {
+    if expected.kind == u16(Kind.Snapshot_Compact) &&
+       (!c.snapshot_parts_enabled || !c.features_sent || !c.compact_deltas_enabled) {
         c.stats.rejected_packets += 1
         return
     }
@@ -432,27 +432,27 @@ client_snapshot :: proc(
     canonical := body
     canonical_hash: u64
 
+    method := Kind(meta.kind)
+    target_id: u64
     if compressed {
-        if len(body) < DELTA_HEADER_BYTES + 2 {
+        header, encoding, size, ok := read_delta_header(body, method)
+        if !ok || header.generation != c.generation || header.serial != c.serial ||
+           (part_id != 0 && header.target_id != part_id) ||
+           (snapshot_lz4_kind(u16(encoding)) && !c.lz4_snapshots_enabled) {
             c.stats.rejected_packets += 1
             return
         }
-
-        if meta.kind == u16(Kind.Snapshot_Delta_Shuffled) &&
-           (len(body) < DELTA_HEADER_BYTES + SHUFFLE_SIGNATURE_BYTES + 2 ||
-                   get64(body[DELTA_HEADER_BYTES:DELTA_HEADER_BYTES + SHUFFLE_SIGNATURE_BYTES]) !=
-                       c.codecs.snapshot.shuffle_fingerprint) {
+        method = encoding
+        body = body[size:]
+        if method == .Snapshot_Delta_Shuffled &&
+           (!c.snapshot_shuffle_enabled || c.codecs.layout.id != 0 ||
+            len(body) < SHUFFLE_SIGNATURE_BYTES + 2 ||
+            get64(body[:SHUFFLE_SIGNATURE_BYTES]) != c.codecs.snapshot.shuffle_fingerprint) {
             c.stats.rejected_packets += 1
             return
         }
-
-        if get64(body[:8]) != c.generation || get64(body[8:16]) != c.serial {
-            c.stats.rejected_packets += 1
-            return
-        }
-
-        base_id, base_hash := get64(body[16:24]), get64(body[24:32])
-        target_id, target_hash := get64(body[32:40]), get64(body[40:48])
+        base_id, base_hash := header.base_id, header.base_hash
+        target_id = header.target_id
 
         if target_id <= c.snapshot_latest {
             client_ack_snapshot(c)
@@ -474,7 +474,7 @@ client_snapshot :: proc(
 
         applied := false
 
-        if meta.kind == u16(Kind.Snapshot_Delta_Shuffled) {
+        if method == .Snapshot_Delta_Shuffled {
             if c.shuffle_workspace == nil {
                 c.shuffle_workspace = make([]u8, 2 * len(base), c.allocator)
             }
@@ -482,14 +482,14 @@ client_snapshot :: proc(
             applied = delta.shuffle_lz4_apply(
                 &c.codecs.snapshot,
                 base,
-                body[DELTA_HEADER_BYTES + SHUFFLE_SIGNATURE_BYTES:],
+                body[SHUFFLE_SIGNATURE_BYTES:],
                 c.snapshot_scratch,
                 c.shuffle_workspace,
             )
-        } else if meta.kind == u16(Kind.Snapshot_Delta_Lz4) {
-            applied = delta.lz4_xor_apply(base, body[DELTA_HEADER_BYTES:], c.snapshot_scratch)
+        } else if method == .Snapshot_Delta_Lz4 {
+            applied = delta.lz4_xor_apply(base, body, c.snapshot_scratch)
         } else {
-            applied = delta.apply(base, body[DELTA_HEADER_BYTES:], c.snapshot_scratch)
+            applied = delta.apply(base, body, c.snapshot_scratch)
         }
 
         if !applied {
@@ -499,7 +499,7 @@ client_snapshot :: proc(
 
         canonical_hash = sc.digest(c.snapshot_scratch)
 
-        if canonical_hash != target_hash {
+        if canonical_hash != header.target_hash {
             c.stats.rejected_packets += 1
             return
         }
@@ -544,7 +544,7 @@ client_snapshot :: proc(
         return
     }
 
-    if compressed && packet.snapshot_id != get64(body[32:40]) {
+    if (compressed && packet.snapshot_id != target_id) || (part_id != 0 && packet.snapshot_id != part_id) {
         c.stats.rejected_packets += 1
         return
     }
@@ -597,11 +597,11 @@ client_snapshot :: proc(
         c.profile_sample,
     )
 
-    if snapshot_lz4_kind(meta.kind) {
+    if snapshot_lz4_kind(u16(method)) {
         c.stats.lz4_snapshots += 1
     }
 
-    if meta.kind == u16(Kind.Snapshot_Delta_Shuffled) {
+    if method == .Snapshot_Delta_Shuffled {
         c.stats.shuffled_snapshots += 1
     }
 

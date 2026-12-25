@@ -70,6 +70,8 @@ lz4_snapshot_baseline_miss_resyncs_encoding_without_resetting_game :: proc(t: ^t
 lz4_snapshot_requires_the_verified_target_hash :: proc(t: ^testing.T) {
     f: Parts_Fixture
     parts_init(&f)
+    // This fixture mutates offsets in the negotiated fixed-width form.
+    f.client.compact_deltas_enabled = false
     f.client.lz4_snapshots_enabled = true
     defer parts_destroy(&f)
 
@@ -181,6 +183,8 @@ lz4_snapshots_survive_fragmentation_loss_and_reordering :: proc(t: ^testing.T) {
 receiver_refuses_lz4_when_it_was_not_advertised :: proc(t: ^testing.T) {
     modern, old: Parts_Fixture
     parts_init(&modern)
+    // This fixture mutates offsets in the negotiated fixed-width form.
+    modern.client.compact_deltas_enabled = false
     parts_init(&old)
     modern.client.lz4_snapshots_enabled = true
     defer parts_destroy(&modern)

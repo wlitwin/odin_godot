@@ -287,6 +287,7 @@ client_init :: proc(
         true, true, true, true, true, true
     c.compact_observations_enabled = true
     c.compact_recent_facts_enabled = true
+    c.compact_deltas_enabled = true
     c.phase, c.initialized = .Joining, true
     committed = true
     c.lead_ticks, c.clock_scale = cfg.lead, 1
@@ -1160,7 +1161,7 @@ client_receive :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), by
         }
 
         client_snapshot_part(c, bytes, expected)
-    case .Snapshot_Delta_Lz4, .Snapshot_Delta_Shuffled:
+    case .Snapshot_Delta_Lz4, .Snapshot_Delta_Shuffled, .Snapshot_Compact:
         if c.phase != .Running || !c.snapshot_parts_enabled {
             return
         }

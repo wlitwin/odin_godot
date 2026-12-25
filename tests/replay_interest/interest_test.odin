@@ -187,7 +187,7 @@ tap_send :: proc(
 
         if f.filtered &&
            report.error == .None &&
-           (meta.kind == 2 || meta.kind == 6 || meta.kind == 7 || meta.kind == 10) {
+           (meta.kind == 2 || meta.kind == 6 || meta.kind == 7 || meta.kind == 10 || meta.kind == 18 || meta.kind == 24 || meta.kind == 33) {
             frame, found := r.read(&f.server.timeline, meta.tick)
 
             if found {

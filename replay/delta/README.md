@@ -94,3 +94,51 @@ A snapshot adapter
 uses this codec for soldiers and vehicles on its ordered stream. The
 network measurements
 include periodic full frames as well as deltas.
+
+## Independent range-coded columns
+
+Use the [range stream](range.odin) and [residual columns](residual.odin) when a game
+already predicts numeric fields and many of its signed errors are small. The
+schema belongs to the game. Both endpoints must agree on the field order, row
+counts, context offsets and frozen model before processing packets.
+
+1. Allocate one `Range_Count` per context. Reserve `RANGE_COLUMN_MODELS` per
+   column, `RANGE_BYTE_MODELS` per byte tree and one per individual flag.
+   Use disjoint offsets for fields with different distributions.
+2. Start each offline example with `range_trainer(counts[:])`. Visit its flags,
+   bytes and columns in the same order as the sender. Start each group of
+   entities with a zeroed `Range_Rows`. Check `range_finish` for every example.
+   Discard the training run on failure. Counts persist across examples.
+3. `range_freeze` writes one little-endian u16 per context using integer
+   arithmetic. The smoothed probability of zero is
+   `(zeroes + 0.5) / (observations + 1)`. `range_load` expands these bytes to
+   an immutable starting model of paired fast and slow probabilities.
+4. Copy the starting model to reusable scratch before **each** encode and
+   decode. Pass the same signed residuals used by `encode_column`. Only the
+   application baseline can be shared between packets. Dropping one range
+   stream has no effect on later probability estimates.
+
+```odin
+// One group of 1–64 entities. Both model arrays have RANGE_COLUMN_MODELS entries.
+copy(work[:], frozen[:])
+tx := delta.range_encoder(dst, work[:])
+rows: delta.Range_Rows
+if !delta.range_column(&tx, 0, &rows, residuals) {return false}
+size, ok := delta.range_finish(&tx)
+if !ok {return false}
+
+copy(work[:], frozen[:])
+rx := delta.range_decoder(dst[:size], work[:])
+rows = {}
+if !delta.range_column(&rx, 0, &rows, recovered) {return false}
+_, valid := delta.range_finish(&rx)
+return valid
+```
+
+The caller supplies disjoint storage for model, stream and columns. Encoding
+can stop at a byte budget. On failure discard the scratch output and use an
+alternative representation. The decoder checks the full arithmetic endpoint
+and exact extent. It never fills a short stream with implicit zeroes. Decode
+into scratch and check the packet checksum, field bounds and finish result
+before publishing anything. The stream provides no framing, integrity check
+or baseline lookup of its own. See [the packet tests](../../tests/replay_delta/residual_test.odin).

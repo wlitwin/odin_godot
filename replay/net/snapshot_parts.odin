@@ -20,6 +20,7 @@ CHECKPOINT_RELIABLE_FEATURE :: u64(512)
 OBSERVER_NAMES_FEATURE :: u64(1024)
 OBSERVATION_COMPACT_FEATURE :: u64(2048)
 RECENT_FACTS_COMPACT_FEATURE :: u64(4096)
+COMPACT_DELTAS_FEATURE :: u64(8192)
 SNAPSHOT_PART_BYTES :: 1024
 SNAPSHOT_ASSEMBLIES :: 4
 SNAPSHOT_PART_TIMEOUT_MS :: u64(2000)
@@ -56,6 +57,10 @@ client_features :: proc(c: ^Client($S, $C, $A, $E, $N)) {
         CHECKPOINT_SHUFFLE_FEATURE |
         CHECKPOINT_RELIABLE_FEATURE |
         OBSERVER_NAMES_FEATURE
+
+    if c.compact_deltas_enabled {
+        features |= COMPACT_DELTAS_FEATURE
+    }
 
     if c.compact_recent_facts_enabled {
         features |= RECENT_FACTS_COMPACT_FEATURE
@@ -473,17 +478,14 @@ client_snapshot_part :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expect
         return
     }
 
-    content := slot.data[sc.HEADER_BYTES:]
-    compressed := inner.kind == u16(Kind.Snapshot_Delta) || snapshot_lz4_kind(inner.kind)
+    compressed := inner.kind == u16(Kind.Snapshot_Delta) || snapshot_lz4_kind(inner.kind) || inner.kind == u16(Kind.Snapshot_Compact)
 
-    if (inner.kind != u16(Kind.Snapshot) && !compressed) ||
-       len(content) < (compressed ? 40 : 8) ||
-       get64(compressed ? content[32:40] : content[:8]) != slot.id {
+    if inner.kind != u16(Kind.Snapshot) && !compressed {
         c.stats.rejected_packets += 1
         return
     }
 
-    client_snapshot(c, slot.data, inner, compressed)
+    client_snapshot(c, slot.data, inner, compressed, slot.id)
 }
 
 @(private)

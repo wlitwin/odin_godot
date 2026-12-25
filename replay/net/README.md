@@ -269,6 +269,31 @@ fallback. A validated baseline miss releases the gate so an undecodable in-fligh
 This bounds ordered state backlog during bootstrap and on slow connections;
 large-state update frequency is consequently limited by acknowledgement latency.
 
+### Compact snapshot delta headers
+
+Protocol 7 clients advertise `COMPACT_DELTAS_FEATURE` (8192) alongside
+snapshot parts. The authority may then send kind 33 for sparse, LZ4 and
+shuffled deltas. To measure the fixed layout, set
+`client.compact_deltas_enabled = false` before the first pump. A peer that
+does not advertise this feature continues to receive the 48-byte layout.
+The 52-byte schema envelope and its validation are unchanged.
+
+[The compact layout](delta_header.odin) starts with a byte identifying the
+method (bits 0–1, sparse = 0, LZ4 = 1, shuffled = 2), snapshot ID width
+minus one (bits 2–4) and connection ID width minus one (bits 5–7).
+Generation and serial use the connection width. Baseline and target
+snapshot IDs use the snapshot width. Two unmodified u64 digests follow.
+All integers are little endian. The decoder requires the shortest width
+for each pair, positive identities, an increasing snapshot ID and support
+for the chosen method. Wide identifiers fall back to fixed encoding when
+packing would cost more. Fragment assembly checks the target ID in the
+same decoder used for unfragmented snapshots.
+
+In [the two-client comparison](../../tests/replay_net/delta_header_test.odin)
+the peers received 399 deltas each in 1,200 simulation ticks. Their delta
+headers used 8,671 and 19,152 bytes respectively, including the transition
+to two-byte snapshot IDs. The reduction applies to the delta headers alone.
+
 Failure-corpus expansion and admission/recovery review remain required. These tests
 do not establish host migration, owner-streamed co-op, deterministic P2P, browser
 runtime behavior, arbitrary scale, or parity with the full comparison games.

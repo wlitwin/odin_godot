@@ -40,6 +40,7 @@ Kind :: enum u16 {
     Physics_Facts,
     Physics_Request,
     Physics_Status,
+    Snapshot_Compact,
 }
 
 @(private)

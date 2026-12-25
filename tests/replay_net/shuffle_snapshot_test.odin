@@ -85,6 +85,8 @@ shuffled_snapshots_preserve_exact_worlds_and_reduce_array_payloads :: proc(t: ^t
 }
 
 shuffle_capture :: proc(f: ^Parts_Fixture) -> []u8 {
+    // This fixture mutates offsets in the negotiated fixed-width form.
+    f.client.compact_deltas_enabled = false
     for _ in 0 ..< 100 {
         parts_step(f)
     }

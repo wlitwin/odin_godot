@@ -456,6 +456,7 @@ Client :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     owner_cleanup: bool,
     compact_observations_enabled,
     compact_observations_negotiated: bool,
+    compact_deltas_enabled: bool,
     compact_recent_facts_enabled:    bool,
     reuse_equal_corrections:         bool, // opt-in deterministic state/input reuse; never used by audit
     epoch_query_pending:  bool,

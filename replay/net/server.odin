@@ -1183,6 +1183,7 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
         repair_enabled := packet.features & FACT_REPAIR_FEATURE != 0
         actions_enabled := packet.features & RECENT_ACTIONS_FEATURE != 0
         erasure_enabled := packet.features & SNAPSHOT_ERASURE_FEATURE != 0
+        compact_deltas := packet.features & COMPACT_DELTAS_FEATURE != 0
         shuffle_enabled := packet.features & SNAPSHOT_SHUFFLE_FEATURE != 0
         checkpoint_compression := packet.features & CHECKPOINT_COMPRESSION_FEATURE != 0
         checkpoint_shuffle := packet.features & CHECKPOINT_SHUFFLE_FEATURE != 0
@@ -1204,7 +1205,7 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
             return
         }
 
-        if erasure_enabled && !enabled {
+        if (erasure_enabled || compact_deltas) && !enabled {
             s.stats.rejected_packets += 1
             return
         }
@@ -1224,6 +1225,7 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
                    tx.fact_repair_enabled != repair_enabled ||
                    tx.erasure_enabled != erasure_enabled ||
                    tx.shuffle_enabled != shuffle_enabled ||
+                   tx.compact_deltas != compact_deltas ||
                    tx.action_copies_enabled != actions_enabled ||
                    tx.checkpoint_compression != checkpoint_compression ||
                    tx.checkpoint_shuffle != checkpoint_shuffle ||
@@ -1240,6 +1242,7 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
         tx.fact_repair_enabled = repair_enabled
         tx.erasure_enabled = erasure_enabled
         tx.shuffle_enabled = shuffle_enabled
+        tx.compact_deltas = compact_deltas
         tx.action_copies_enabled = actions_enabled
         tx.checkpoint_compression, tx.checkpoint_shuffle, tx.checkpoint_reliable =
             checkpoint_compression, checkpoint_shuffle, checkpoint_reliable

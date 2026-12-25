@@ -210,6 +210,8 @@ missing_baseline_requests_full_snapshot_without_resetting_the_game :: proc(t: ^t
 reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testing.T) {
     f: Hello_Fixture
     hello_fixture_init(&f)
+    // This fixture mutates offsets in the negotiated fixed-width form.
+    f.clients[0].compact_deltas_enabled = false
     defer hello_fixture_destroy(&f)
     packet: []u8
 
