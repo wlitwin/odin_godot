@@ -204,7 +204,7 @@ server_snapshot_parts_flush :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) 
             s.stats.snapshot_parts_sent += 1
         } else {
             s.stats.snapshot_parity_sent += 1
-            s.stats.snapshot_parity_bytes += u64(sc.HEADER_BYTES + len(body))
+            s.stats.snapshot_parity_bytes += u64(sc.HEADER_BYTES + len(body) - sc.connected_saving(meta.tick))
         }
 
         // The recipient may ACK after the last data shard, before the last parity

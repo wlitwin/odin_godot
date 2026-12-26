@@ -8,7 +8,7 @@ FACT_REPAIR_MAX_PACKETS :: 4
 
 // This optional extension leaves the reliable fact stream and canonical Facts
 // packets intact. A server confirms support only when the client advertised it;
-// old protocol-7 peers never receive an unknown request or unsolicited reply.
+// a peer that opted out never receives an unsolicited reply.
 @(private)
 server_features_reply :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) {
     tx := &s.snapshot_tx[index]
@@ -219,6 +219,6 @@ server_repair_facts :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, bytes: [
         }
 
         s.stats.fact_repairs += 1
-        s.stats.fact_repair_bytes += u64(size)
+        s.stats.fact_repair_bytes += u64(size - sc.connected_saving(meta.tick))
     }
 }

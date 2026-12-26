@@ -276,7 +276,7 @@ checkpoint_capture :: proc(
     cp.frame, _ = r.current_values(&s.timeline)
     cp.header = {
         version    = CHECKPOINT_VERSION,
-        protocol   = PROTOCOL_VERSION,
+        protocol   = MODEL_VERSION,
         content    = s.cfg.content,
         epoch      = s.cfg.epoch,
         contract   = s.contract,
@@ -706,7 +706,7 @@ checkpoint_valid :: proc(cp: ^Checkpoint($S, $C, $A, $N), model: Model(S, C, A, 
 
     if !cp.ready ||
        cp.header.version != CHECKPOINT_VERSION ||
-       cp.header.protocol != PROTOCOL_VERSION ||
+       cp.header.protocol != MODEL_VERSION ||
        cp.header.epoch == 0 ||
        cp.frame.tick != cp.header.tick ||
        cp.frame.tick == max(u64) ||

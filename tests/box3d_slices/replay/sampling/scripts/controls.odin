@@ -30,7 +30,7 @@ queue_hello :: proc(a: ^Actor) -> bool {
 
         switch field.path {
         case "$.contract":
-            value = c.contract
+            value = net.session_contract(c.contract)
         case "$.spectator":
             value = c.spectator ? 1 : 0
         case "$.sent_ms":

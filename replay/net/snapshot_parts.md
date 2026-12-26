@@ -6,7 +6,7 @@ snapshot still establishes a reliable baseline. After that, a capable recipient
 can receive full or delta snapshots in pieces without waiting for the previous
 large snapshot's acknowledgment. Reliable facts remain the confirmation gate.
 
-The protocol-7 base contract, existing packet schemas, canonical state bytes and
+The durable model contract, packet schemas, canonical state bytes and
 checkpoint format are unchanged. The optional `Features` packet (kind 16) carries
 generation, Welcome serial, feature bits and maximum part size. Bit 0 offers
 snapshot parts. The sender chooses the smaller advertised/configured limit,
@@ -15,14 +15,10 @@ are discarded on the next Welcome/recovery scope. Before its first pump a client
 may set `snapshot_parts_enabled = false` to use the fallback path.
 
 A server sends `Snapshot_Part` (kind 17) only after a valid capability message from
-that exact admitted connection, generation and serial. A frozen pre-extension
-Replay runner interoperates in both directions: the older server ignores the
-unknown optional advertisement; the newer server keeps the existing snapshot
-path for an older client. The compatibility corpus verifies identical base
-contract hashes and advancing worlds. This does not change interoperability with
-Kit or older Replay protocol versions.
+that exact admitted connection, generation and serial. The live protocol floor
+is 8 regardless of the optional parts setting.
 
-Each part has the ordinary schema envelope plus generation, serial, snapshot ID,
+Each part has the connected envelope plus generation, serial, snapshot ID,
 whole-message digest, total byte count, part index and chosen part size. The inner
 message is the exact existing full/delta snapshot envelope. A receiver validates
 scope, size, offsets and duplicate consistency before copying. Complete reassembly
@@ -62,7 +58,7 @@ Tests cover advancing dense worlds versus fallback, loss/jitter/duplication,
 backpressure, complete-only publication, scope/digest/ID corruption, bounded
 assembly eviction/expiry, smaller negotiated packet limits and reconnects. The
 [frozen-runner corpus](../../tests/replay_snapshot_compat/README.md) checks the
-protocol-7 interoperability claim. Real swarm, browser/RTC and migration results
+rejection of protocol-7 peers in both directions. Real swarm, browser/RTC and migration results
 are recorded separately in the roadmap evidence.
 
 ## Negotiated LZ4 deltas

@@ -72,10 +72,10 @@ model :: proc() -> net.Model(World, u8, u8, u8, 1) {
 
 send :: proc(user: rawptr, to: transport.Peer_Id, channel: transport.Channel, bytes: []u8) -> transport.Send_Result {
     self := cast(^ReplayActionProbe)user
-    meta, _, report := schema.inspect(bytes)
+    wire_kind, _, routed := schema.packet_route(bytes)
 
-    if self.armed && report.error == .None {
-        if meta.kind == 9 {
+    if self.armed && routed {
+        if wire_kind == 9 {
             if channel == .Reliable {
                 self.heartbeat_reliable += 1
             } else {
@@ -83,11 +83,11 @@ send :: proc(user: rawptr, to: transport.Peer_Id, channel: transport.Channel, by
             }
         }
 
-        if meta.kind == 5 {
+        if wire_kind == 5 {
             self.primary += 1
         }
 
-        if meta.kind == 25 {
+        if wire_kind == 25 {
             self.copies += 1
         }
     }
@@ -205,6 +205,18 @@ replay_action_probe_issue :: proc(self: ^ReplayActionProbe) {
 @(gd_method)
 replay_action_probe_probe :: proc(self: ^ReplayActionProbe, key: string) -> gd.Int {
     switch key {
+    case "epoch":
+        return gd.Int(self.client.cfg.epoch)
+    case "content":
+        return gd.Int(self.client.cfg.content)
+    case "action":
+        return gd.Int(self.client.codecs.action.fingerprint)
+    case "inputs":
+        return gd.Int(self.client.codecs.inputs.fingerprint)
+    case "snapshot_ack":
+        return gd.Int(self.client.codecs.snapshot_ack.fingerprint)
+    case "request":
+        return gd.Int(self.client.codecs.request.fingerprint)
     case "ready":
         return gd.Int(
             self.ready && (self.authority || self.client.phase == .Running && self.client.snapshot_latest > 2),

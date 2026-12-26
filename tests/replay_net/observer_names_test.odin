@@ -33,7 +33,7 @@ observer_display_capability_is_confirmed_and_cleared_on_reconnect :: proc(t: ^te
 }
 
 @(test)
-legacy_feature_reply_keeps_observer_display_claims_disabled :: proc(t: ^testing.T) {
+feature_reply_without_names_keeps_observer_display_claims_disabled :: proc(t: ^testing.T) {
     f: Fixture
     fixture_init(&f)
     defer fixture_destroy(&f)
@@ -44,7 +44,7 @@ legacy_feature_reply_keeps_observer_display_claims_disabled :: proc(t: ^testing.
 
     c := &f.clients[2]
     testing.expect(t, c.observer_names_negotiated)
-    // An older protocol-7 server confirms only the pre-existing reply flags.
+    // The authority confirms other options and omits the observer names bit.
     codec: schema.Schema
     assert(schema.init(&codec, Checkpoint_Features).error == .None)
     defer schema.destroy(&codec)

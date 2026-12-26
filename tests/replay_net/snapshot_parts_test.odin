@@ -128,18 +128,10 @@ parts_step :: proc(f: ^Parts_Fixture) {
 
 parts_packet_kind :: proc(f: ^Parts_Fixture, index: int) -> u16 {
     p := f.memory.packets[index]
-    _, _, report := schema.inspect(
+    kind, _, ok := schema.packet_route(
         f.memory.bytes[index * f.memory.config.packet_bytes:index * f.memory.config.packet_bytes + p.count],
     )
-
-    if report.error != .None {
-        return 0
-    }
-
-    meta, _, _ := schema.inspect(
-        f.memory.bytes[index * f.memory.config.packet_bytes:index * f.memory.config.packet_bytes + p.count],
-    )
-    return meta.kind
+    return ok ? kind : 0
 }
 
 @(test)
@@ -299,7 +291,7 @@ parts_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         }
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count]
-        candidate := parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24])
+        candidate := parts_read64(bytes[payload_at(bytes) + 16:payload_at(bytes) + 24])
 
         if candidate > f.client.snapshot_latest {
             id = candidate
@@ -318,12 +310,11 @@ parts_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count]
 
-        if parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) != id {
+        if parts_read64(bytes[payload_at(bytes) + 16:payload_at(bytes) + 24]) != id {
             continue
         }
 
-        list[count] = make([]u8, p.count)
-        copy(list[count], bytes)
+        list[count] = capture_canonical(&f.client, bytes)
         count += 1
     }
 
@@ -368,7 +359,7 @@ parts_checksum :: proc(packet: []u8) {
 }
 
 parts_deliver :: proc(f: ^Parts_Fixture, packet: []u8) {
-    assert(transport.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
+    assert(send_connected(&f.server.wire, 2, .Unreliable, packet) == .Sent)
     assert(transport.memory_advance(&f.memory, f.clock))
     assert(net.client_pump(&f.client, f.clock * 1000 / 60) == .None)
     f.clock += 1

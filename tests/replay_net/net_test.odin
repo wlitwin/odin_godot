@@ -433,7 +433,7 @@ reliable_action_retries_are_deduplicated_before_gameplay :: proc(t: ^testing.T) 
     testing.expect(t, len(packet) > 0)
 
     for _ in 0 ..< 3 {
-        transport.send(&f.clients[0].wire, 1, .Reliable, packet)
+        send_connected(&f.clients[0].wire, 1, .Reliable, packet)
     }
 
     for _ in 0 ..< 90 {
@@ -479,7 +479,7 @@ ingress_checks_connection_binding_and_the_complete_input_window :: proc(t: ^test
     testing.expect(t, len(packet) > 0)
     before := f.server.stats.rejected_inputs
     // Valid bytes from player A, but delivered by B's connection.
-    transport.send(&f.clients[1].wire, 1, .Unreliable, packet)
+    send_connected(&f.clients[1].wire, 1, .Unreliable, packet)
     transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_inputs, before + 1)
@@ -501,7 +501,7 @@ ingress_checks_connection_binding_and_the_complete_input_window :: proc(t: ^test
         packet[44 + i] = u8(checksum >> uint(i * 8))
     }
 
-    transport.send(&f.clients[0].wire, 1, .Unreliable, packet)
+    send_connected(&f.clients[0].wire, 1, .Unreliable, packet)
     transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_inputs, before + 2)
@@ -515,14 +515,13 @@ capture_packet :: proc(f: ^Fixture, from: transport.Peer_Id, kind: u16, remove: 
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + packet.count]
-        meta, _, report := schema.inspect(bytes)
+        packet_kind, _, routed := schema.packet_route(bytes)
 
-        if report.error != .None || meta.kind != kind {
+        if !routed || packet_kind != kind {
             continue
         }
 
-        out := make([]u8, len(bytes))
-        copy(out, bytes)
+        out := capture_canonical(&f.server, bytes)
 
         if remove {
             packet.active = false

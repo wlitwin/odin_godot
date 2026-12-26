@@ -99,8 +99,7 @@ shuffle_capture :: proc(f: ^Parts_Fixture) -> []u8 {
         }
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-        saved = make([]u8, len(bytes))
-        copy(saved, bytes)
+        saved = capture_canonical(&f.server, bytes)
         break
     }
 

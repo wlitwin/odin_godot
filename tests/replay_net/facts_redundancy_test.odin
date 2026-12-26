@@ -76,13 +76,12 @@ recent_fact_bundle_rejects_a_bad_tail_before_committing_earlier_facts :: proc(t:
     for p, i in f.network.packets {
         if p.active && p.to == 2 && p.from == 1 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, packet_tick, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 19 && meta.tick > newest {
+            if routed && packet_kind == 19 && packet_tick > newest {
                 delete(packet)
-                packet = make([]u8, p.count)
-                copy(packet, bytes)
-                newest = meta.tick
+                packet = capture_canonical(&f.server, bytes)
+                newest = packet_tick
             }
         }
     }
@@ -109,7 +108,7 @@ recent_fact_bundle_rejects_a_bad_tail_before_committing_earlier_facts :: proc(t:
     }
 
     rejected := c.stats.rejected_packets
-    testing.expect_value(t, transport.send(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
+    testing.expect_value(t, send_connected(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
     transport.memory_advance(&f.network, f.clock)
     net.client_pump(c, f.clock * 1000 / 60)
     testing.expect_value(t, c.stats.rejected_packets, rejected + 1)

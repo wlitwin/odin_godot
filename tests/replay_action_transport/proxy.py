@@ -14,7 +14,7 @@ def selected(mode,values):
 class Targeted(link.Direction):
  def receive(self,data):
   if self.name=='up' and not dropped.exists() and armed.exists():
-   values=selector.envelopes(data)
+   values=selector.armed_envelopes(data,armed)
    if selected(mode,values):
     self.stats['received_packets']+=1;self.stats['received_bytes']+=len(data);self.stats['loss_dropped_packets']+=1
     digest=hashlib.sha256(data).hexdigest();self.event('drop',id=self.stats['received_packets'],copy=0,bytes=len(data),reason='targeted_'+mode,sha256=digest)

@@ -149,16 +149,16 @@ tap_send :: proc(
 
     if to >= 2 && to <= 4 {
         f.bytes[int(to) - 2] += u64(len(bytes))
-        meta, _, report := schema.inspect(bytes)
+        wire_kind, wire_tick, routed := schema.packet_route(bytes)
 
         // Inspect each compact entry against its own historical recipient view;
         // the outer tick alone is insufficient when membership changed recently.
-        if f.filtered && report.error == .None && meta.kind == 27 {
-            body := bytes[schema.HEADER_BYTES:]
+        if f.filtered && routed && wire_kind == 27 {
+            body := bytes[schema.HEADER_BYTES-schema.connected_saving(wire_tick):]
             cursor := 17
 
             for _ in 0 ..< int(body[16]) {
-                tick := meta.tick - u64(body[cursor])
+                tick := wire_tick - u64(body[cursor])
                 count := int(body[cursor + 1]) | int(body[cursor + 2]) << 8
                 size := 3 + count * f.server.codecs.occurrence.wire_size
                 frame, found := r.read(&f.server.timeline, tick)
@@ -186,9 +186,9 @@ tap_send :: proc(
         }
 
         if f.filtered &&
-           report.error == .None &&
-           (meta.kind == 2 || meta.kind == 6 || meta.kind == 7 || meta.kind == 10 || meta.kind == 18 || meta.kind == 24 || meta.kind == 33) {
-            frame, found := r.read(&f.server.timeline, meta.tick)
+           routed &&
+           (wire_kind == 2 || wire_kind == 6 || wire_kind == 7 || wire_kind == 10 || wire_kind == 18 || wire_kind == 24 || wire_kind == 33) {
+            frame, found := r.read(&f.server.timeline, wire_tick)
 
             if found {
                 who := net.Recipient {
@@ -532,18 +532,18 @@ repaired_facts_preserve_historical_recipient_filtering :: proc(t: ^testing.T) {
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := schema.inspect(bytes)
+            wire_kind, wire_tick, routed := schema.packet_route(bytes)
 
-            if report.error != .None {
+            if !routed {
                 continue
             }
 
-            if meta.kind == 6 && meta.tick == target && packet.channel == .Reliable {
+            if wire_kind == 6 && wire_tick == target && packet.channel == .Reliable {
                 packet.ready = false
                 packet.due = release
             }
 
-            if (meta.kind == 19 || meta.kind == 27) && meta.tick >= target && meta.tick - target <= 3 {
+            if (wire_kind == 19 || wire_kind == 27) && wire_tick >= target && wire_tick - target <= 3 {
                 packet.active = false
             }
         }

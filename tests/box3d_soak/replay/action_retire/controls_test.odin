@@ -37,11 +37,11 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, out: []Held) -> int {
             return n
         }
 
-        meta, _, report := schema.inspect(scratch[:packet.count])
-        testing.expect_value(t, report.error, schema.Error.None)
+        kind, tick, routed := schema.packet_route(scratch[:packet.count])
+        testing.expect(t, routed)
         bytes := make([]u8, packet.count)
         copy(bytes, scratch[:packet.count])
-        out[n] = {bytes, packet.channel, meta.kind, meta.tick}
+        out[n] = {bytes, packet.channel, kind, tick}
         n += 1
     }
 

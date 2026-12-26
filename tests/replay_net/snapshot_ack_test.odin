@@ -24,9 +24,9 @@ first_hello_ack :: proc(f: ^Hello_Fixture) -> int {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 11 {
+            if routed && packet_kind == 11 {
                 return i
             }
         }
@@ -154,10 +154,12 @@ reordered_and_invalid_acknowledgments_cannot_replace_a_newer_baseline :: proc(t:
     defer schema.destroy(&codec)
     testing.expect_value(t, codec.fingerprint, f.clients[0].codecs.snapshot_ack.fingerprint)
     old: Ack_Record
+    canonical := capture_canonical(&f.server, bytes)
+    defer delete(canonical)
     _, decoded := schema.unpack(
         &codec,
         &old,
-        bytes,
+        canonical,
         {kind = 11, epoch = f.server.cfg.epoch, content = f.server.cfg.content},
     )
     testing.expect_value(t, decoded.error, schema.Error.None)
@@ -205,7 +207,7 @@ reordered_and_invalid_acknowledgments_cannot_replace_a_newer_baseline :: proc(t:
         )
         testing.expect_value(
             t,
-            transport.send(
+            send_connected(
                 &f.clients[0].wire,
                 1,
                 .Unreliable,

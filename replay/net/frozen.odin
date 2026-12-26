@@ -17,7 +17,7 @@ server_drain_fenced :: proc(s: ^Server($S, $C, $A, $E, $N)) -> Error {
     bytes := 0
 
     for _ in 0 ..< s.cfg.packets_per_pump {
-        packet := tr.receive(&s.wire, s.rxb)
+        packet := tr.receive(&s.wire, s.rxb[:tr.MAX_PACKET_BYTES])
 
         if packet.state == .Empty || packet.state == .Disconnected {
             break

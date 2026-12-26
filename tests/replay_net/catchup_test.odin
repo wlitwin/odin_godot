@@ -203,10 +203,10 @@ released_fact_burst_applies_the_newest_already_cached_snapshot :: proc(t: ^testi
             bytes: []u8,
         ) -> transport.Send_Result {
             l := cast(^Fact_Lag)user
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
             saved := l.memory.faults.latency_ticks
             l.memory.faults.latency_ticks =
-                report.error == .None && (meta.kind == 6 || meta.kind == 19 || meta.kind == 27) ? l.ticks : 0
+                routed && (packet_kind == 6 || packet_kind == 19 || packet_kind == 27) ? l.ticks : 0
             result := transport.send(&l.base, to, channel, bytes)
             l.memory.faults.latency_ticks = saved
             return result
@@ -252,10 +252,10 @@ released_fact_burst_applies_the_newest_already_cached_snapshot :: proc(t: ^testi
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
-            assert(report.error == .None)
+            packet_kind, _, routed := schema.packet_route(bytes)
+            assert(routed)
 
-            if meta.kind == 6 || meta.kind == 19 || meta.kind == 27 {
+            if packet_kind == 6 || packet_kind == 19 || packet_kind == 27 {
                 packet.due = f.clock
                 released += 1
             }

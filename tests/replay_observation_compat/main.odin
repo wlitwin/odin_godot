@@ -121,7 +121,10 @@ run :: proc(old_server, old_client: bool) {
         )
     }
 
-    assert((old_server ? os.contract : ns.contract) == (old_client ? oc.contract : nc.contract))
+    contract := old_server ? os.contract : ns.contract
+    mixed := old_client != old_server
+    // Identical game state isolates the framing change at admission.
+    assert(contract == (old_client ? oc.contract : nc.contract))
 
     for tick in u64(0) ..< 350 {
         transport.memory_advance(&memory, tick)
@@ -135,72 +138,65 @@ run :: proc(old_server, old_client: bool) {
             assert(net.server_step(&ns) == .None)
         }
 
+        if old_client {
+            assert(old.client_pump(&oc, now) == .None)
+        } else {
+            assert(net.client_pump(&nc, now) == .None)
+        }
+
+        // Frozen protocol-7 runners must be rejected at admission. Never
+        // deliver a connected packet under an incompatible session contract.
+        if mixed {
+            if old_client && oc.phase == .Rejected {
+                assert(oc.rejection == .Contract && oc.authority_frame.tick == 0)
+                fmt.println("REJECTED_PROTOCOL_7_CLIENT")
+                return
+            }
+            if !old_client && nc.phase == .Rejected {
+                assert(nc.rejection == .Contract && nc.authority_frame.tick == 0)
+                fmt.println("REJECTED_PROTOCOL_7_SERVER")
+                return
+            }
+            assert(old_client ? oc.phase != .Running : nc.phase != .Running)
+            continue
+        }
+
         c := Control {
             sequence = tick,
             value    = u8(tick % 199),
         }
 
-        if old_client {
-            assert(old.client_pump(&oc, now) == .None)
-
-            if oc.phase == .Running {
-                err := old.client_step(&oc, c)
-                assert(err == .None || err == .Capacity)
-            }
-
-            changes: [512]view.Change(old.Net_Event(u8))
-
-            for view.drain(&oc.journal, changes[:]) > 0 {}
-        } else {
-            assert(net.client_pump(&nc, now) == .None)
-
-            if nc.phase == .Running {
-                err := net.client_step(&nc, c)
-                assert(err == .None || err == .Capacity)
-            }
-
-            changes: [512]view.Change(net.Net_Event(u8))
-
-            for view.drain(&nc.journal, changes[:]) > 0 {}
+        if nc.phase == .Running {
+            err := net.client_step(&nc, c)
+            assert(err == .None || err == .Capacity)
         }
+
+        changes: [512]view.Change(net.Net_Event(u8))
+
+        for view.drain(&nc.journal, changes[:]) > 0 {}
     }
 
-    state := World{}
-
-    if old_server {
-        frame, _ := r.current(&os.timeline)
-        state = frame.state
-        assert(os.stats.rejected_inputs == 0)
-    } else {
-        frame, _ := r.current(&ns.timeline)
-        state = frame.state
-        assert(ns.stats.rejected_inputs == 0)
-        assert((ns.stats.compact_recent_facts > 0) == !old_client)
-    }
-
+    assert(!mixed)
+    frame, _ := r.current(&ns.timeline)
+    state := frame.state
+    assert(ns.stats.rejected_inputs == 0 && ns.stats.compact_recent_facts > 0)
     assert(state.sequence > 330)
-
-    if old_client {
-        assert(oc.phase == .Running && oc.stats.resyncs == 0)
-    } else {
-        assert(nc.phase == .Running && nc.stats.resyncs == 0)
-        assert(nc.compact_observations_negotiated == !old_server)
-        assert((nc.stats.compact_observations > 0) == !old_server)
-    }
+    assert(nc.phase == .Running && nc.stats.resyncs == 0)
+    assert(nc.compact_observations_negotiated && nc.stats.compact_observations > 0)
 
     fmt.printf(
         "RECENT_FACTS_COMPAT_OK old_server=%v old_client=%v bundles=%d saved=%d\n",
         old_server,
         old_client,
-        old_server ? 0 : ns.stats.compact_recent_facts,
-        old_server ? 0 : ns.stats.recent_fact_bytes_saved,
+        ns.stats.compact_recent_facts,
+        ns.stats.recent_fact_bytes_saved,
     )
     fmt.printf(
         "OBSERVATION_COMPAT_OK old_server=%v old_client=%v received=%d compact=%d\n",
         old_server,
         old_client,
         state.sequence,
-        old_client ? 0 : nc.stats.compact_observations,
+        nc.stats.compact_observations,
     )
 }
 

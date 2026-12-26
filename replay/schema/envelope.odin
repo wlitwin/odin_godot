@@ -34,6 +34,18 @@ pack :: proc(s: ^Schema, value: $T, meta: Envelope_Meta, dst: []u8) -> Report {
     return pack_bytes(s.fingerprint, meta, body, dst)
 }
 
+@(private)
+prefix :: proc(dst: []u8, fingerprint: u64, meta: Envelope_Meta, size: int) {
+    dst[0], dst[1], dst[2], dst[3] = 'R', 'P', 'L', 'Y'
+    write_bits(dst[4:6], FORMAT_VERSION, false)
+    write_bits(dst[6:8], u64(meta.kind), false)
+    write_bits(dst[8:16], meta.epoch, false)
+    write_bits(dst[16:24], meta.tick, false)
+    write_bits(dst[24:32], fingerprint, false)
+    write_bits(dst[32:40], meta.content, false)
+    write_bits(dst[40:44], u64(size), false)
+}
+
 // Framing for bounded custom encodings (deltas and compact event batches).
 // Fingerprint describes their negotiated logical schema; the message kind and
 // protocol contract identify the custom body codec. Payload may alias dst's body.
@@ -48,14 +60,7 @@ pack_bytes :: proc(fingerprint: u64, meta: Envelope_Meta, payload, dst: []u8) ->
 
     body := dst[HEADER_BYTES:HEADER_BYTES + len(payload)]
     copy(body, payload)
-    dst[0], dst[1], dst[2], dst[3] = 'R', 'P', 'L', 'Y'
-    write_bits(dst[4:6], FORMAT_VERSION, false)
-    write_bits(dst[6:8], u64(meta.kind), false)
-    write_bits(dst[8:16], meta.epoch, false)
-    write_bits(dst[16:24], meta.tick, false)
-    write_bits(dst[24:32], fingerprint, false)
-    write_bits(dst[32:40], meta.content, false)
-    write_bits(dst[40:44], u64(len(body)), false)
+    prefix(dst, fingerprint, meta, len(body))
     checksum := digest(body, digest(dst[:44]))
     write_bits(dst[44:52], checksum, false)
     return {}

@@ -15,7 +15,10 @@ INPUT_DELAY_MAX :: 6
 ACTION_CAPACITY :: 16
 GAME_EVENTS :: max(32, r.NET_SEATS)
 WIRE_EVENTS :: GAME_EVENTS + r.NET_SEATS
-PROTOCOL_VERSION :: u64(7)
+// Admission and durable state evolve independently. A change to outer
+// transport framing leaves the model contract and checkpoint bytes intact.
+PROTOCOL_VERSION :: u64(8)
+MODEL_VERSION :: u64(7)
 Token :: [16]u8
 
 Error :: enum {
@@ -261,6 +264,7 @@ Stats :: struct {
     replay_samples, replay_wall_us, replay_max_us, replay_max_depth, profile_errors: u64,
     replay_histogram: [20]u64,
     rx_packets, tx_packets, rx_bytes, tx_bytes: u64,
+    envelope_bytes_saved: u64, // outer framing only, for accepted sends
     rejected_packets, rejected_inputs, duplicate_actions, held_inputs, fenced_packets: u64,
     corrections, replayed_ticks, resyncs, stalls: u64,
     reused_correction_ticks:           u64,
@@ -462,7 +466,7 @@ Client :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     epoch_query_pending:  bool,
     epoch_query_nonce:    Token,
     presentation_failure: Presentation_Failure,
-    // Set before first pump to test/use the protocol-7 fallback.
+    // Set before first pump to select optional snapshot payload codecs.
     snapshot_parts_enabled,
     lz4_snapshots_enabled,
     snapshot_erasure_enabled,

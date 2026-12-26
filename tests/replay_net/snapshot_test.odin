@@ -157,9 +157,9 @@ large_bootstrap_snapshots_do_not_queue_behind_an_unacknowledged_baseline :: proc
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 11 {
+            if routed && packet_kind == 11 {
                 packet.active = false
             }
         }
@@ -226,11 +226,10 @@ reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testin
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             queued.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 10 {
-                packet = make([]u8, len(bytes))
-                copy(packet, bytes)
+            if routed && packet_kind == 10 {
+                packet = capture_canonical(&f.server, bytes)
                 break
             }
         }
@@ -269,7 +268,7 @@ reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testin
     }
 
     before := f.clients[0].stats.rejected_packets
-    testing.expect_value(t, transport.send(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
+    testing.expect_value(t, send_connected(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
     transport.memory_advance(&f.network, f.clock)
     net.client_pump(&f.clients[0], f.clock * 1000 / 60)
     testing.expect_value(t, f.clients[0].stats.rejected_packets, before + 1)
@@ -299,11 +298,10 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + queued.count]
-        meta, _, report := schema.inspect(bytes)
+        packet_kind, _, routed := schema.packet_route(bytes)
 
-        if report.error == .None && meta.kind == 11 {
-            packet = make([]u8, len(bytes))
-            copy(packet, bytes)
+        if routed && packet_kind == 11 {
+            packet = capture_canonical(&f.server, bytes)
             break
         }
     }
@@ -320,11 +318,10 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             queued.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 11 {
-                packet = make([]u8, len(bytes))
-                copy(packet, bytes)
+            if routed && packet_kind == 11 {
+                packet = capture_canonical(&f.server, bytes)
                 break
             }
         }
@@ -346,7 +343,7 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
     }
 
     before := f.server.stats.rejected_acks
-    transport.send(&f.clients[0].wire, 1, .Unreliable, packet)
+    send_connected(&f.clients[0].wire, 1, .Unreliable, packet)
     hello_fixture_step(&f)
     testing.expect_value(t, f.server.stats.rejected_acks, before + 1)
     testing.expect(t, f.server.snapshot_tx[0].baseline_id < max(u64))
@@ -435,9 +432,9 @@ losing_acknowledgements_does_not_create_a_delta_dependency_chain :: proc(t: ^tes
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 11 {
+            if routed && packet_kind == 11 {
                 packet.active = false
             }
         }

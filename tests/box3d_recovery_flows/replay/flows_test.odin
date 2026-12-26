@@ -252,7 +252,9 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
 parts_only :: proc(t: ^testing.T, c: ^Flow, source: ^Packets, out: ^Packets, purpose: net.Complete_Purpose) -> bool {
     for packet in source.rows[:source.count] {
-        _, fingerprint, report := schema.inspect(packet.bytes)
+        expanded: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+        canonical := net.canonical_delivery(&c.p.client, packet.bytes, expanded[:])
+        _, fingerprint, report := schema.inspect(canonical)
 
         if !check(t, report.error == .None, "actual transfer envelope") {
             return false

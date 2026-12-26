@@ -52,7 +52,8 @@ capture_send :: proc(
     }
 
     copy(storage, bytes)
-    meta, _, _ := schema.inspect(bytes)
+    kind, tick, ok := schema.packet_route(bytes)
+    assert(ok)
     owned, owner_error := net.complete_data_adopt(storage, context.allocator, capture.codec.value)
 
     if owner_error != .None {
@@ -63,8 +64,8 @@ capture_send :: proc(
 
     capture.packets[capture.count] = {
         data = owned,
-        tick = meta.tick,
-        kind = meta.kind,
+        tick = tick,
+        kind = kind,
     }
     capture.count += 1
     capture.bytes += u64(len(bytes))

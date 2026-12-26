@@ -222,9 +222,11 @@ get64 :: proc(bytes: []u8) -> u64 {
 }
 
 wire_action :: proc(c: ^Case, saved: ^Saved) -> (out: Wire_Action, ok: bool) {
+    scratch: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+    canonical := net.canonical_delivery(&c.pair.client, saved.data.bytes, scratch[:])
     meta, payload, report := schema.unpack_bytes(
         c.pair.client.codecs.action.fingerprint,
-        saved.data.bytes,
+        canonical,
         {kind = ACTION_KIND, epoch = c.pair.client.cfg.epoch, content = c.pair.client.cfg.content},
     )
 
@@ -278,9 +280,9 @@ save :: proc(g: ^Gate, packet: transport.Received, bytes: []u8) -> int {
         return -1
     }
 
-    meta, fingerprint, report := schema.inspect(bytes)
+    kind, tick, routed := schema.packet_route(bytes)
 
-    if report.error != .None {
+    if !routed {
         net.complete_data_destroy(&owned)
         g.error = "actual packet inspect"
         return -1
@@ -292,12 +294,13 @@ save :: proc(g: ^Gate, packet: transport.Received, bytes: []u8) -> int {
     g.saved[i] = {
         data   = owned,
         packet = packet,
-        kind   = meta.kind,
-        tick   = meta.tick,
+        kind   = kind,
+        tick   = tick,
         hash   = bd.hash_bytes(bytes),
     }
 
-    if g.chunk != nil && fingerprint == g.chunk.fingerprint {
+    if meta, fingerprint, report := schema.inspect(bytes);
+       report.error == .None && g.chunk != nil && fingerprint == g.chunk.fingerprint {
         _, payload, re := schema.unpack_bytes(
             g.chunk.fingerprint,
             bytes,

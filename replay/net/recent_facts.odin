@@ -93,7 +93,7 @@ server_recent_facts :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) {
 
     if server_send(s, peer.connection, .Unreliable, s.txb[:cursor]) == .Sent {
         s.stats.redundant_facts += u64(count)
-        s.stats.redundant_fact_bytes += u64(cursor)
+        s.stats.redundant_fact_bytes += u64(cursor - sc.connected_saving(meta.tick))
     }
 }
 

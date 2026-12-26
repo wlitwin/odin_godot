@@ -83,8 +83,7 @@ lz4_snapshot_requires_the_verified_target_hash :: proc(t: ^testing.T) {
 
     for p, i in f.memory.packets {
         if p.active && p.from == 1 && p.to == 2 && parts_packet_kind(&f, i) == 18 {
-            packet = make([]u8, p.count)
-            copy(packet, f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count])
+            packet = capture_canonical(&f.client, f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count])
             break
         }
     }
@@ -199,9 +198,8 @@ receiver_refuses_lz4_when_it_was_not_advertised :: proc(t: ^testing.T) {
 
     for p, i in modern.memory.packets {
         if p.active && p.from == 1 && p.to == 2 && parts_packet_kind(&modern, i) == 18 {
-            packet = make([]u8, p.count)
-            copy(
-                packet,
+            packet = capture_canonical(
+                &modern.client,
                 modern.memory.bytes[i *
                 modern.memory.config.packet_bytes:i * modern.memory.config.packet_bytes +
                 p.count],

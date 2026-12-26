@@ -12,7 +12,7 @@ The default authoritative runner supports up to eight players and sixteen peer r
 | Additional action verdicts per tick | 8 | 64 |
 | Pending actions per peer | 16 | 16 |
 
-The compile-time ceiling accepts 8 through 64. It sizes the authority’s peer tables, snapshot caches, event journals and diagnostics. The facts schema participates in the negotiated contract. A mismatched build fails admission. Existing default builds retain the protocol-7 contract. The direct Godot ENet host uses the peer budget. Transport, provisioning, P2P and complete-physics backends can have narrower limits. Budget memory and egress for the actual game. Snapshot history multiplies the encoded size by the peer count and cache depth.
+The compile-time ceiling accepts 8 through 64. It sizes the authority’s peer tables, snapshot caches, event journals and diagnostics. The facts schema participates in the negotiated contract. A mismatched build fails admission. The live handshake also checks the gameplay protocol version. The direct Godot ENet host uses the peer budget. Transport, provisioning, P2P and complete-physics backends can have narrower limits. Budget memory and egress for the actual game. Snapshot history multiplies the encoded size by the peer count and cache depth.
 
 Run `nix develop --command bash tests/replay_net/run.sh` from the repository root. The large fixture joins 64 separate in-memory clients and drives 64 actions and 64 gameplay events on one tick. It checks correction, every action result, the highest seat bit and checkpoint recovery with both standard and custom encoding. This is a correctness check, not a throughput guarantee for an Internet host.
 

@@ -24,16 +24,16 @@ compact_deltas_preserve_both_hashes_and_slot_identity :: proc(t: ^testing.T) {
             if !p.active || p.from != 1 || (p.to != 2 && p.to != 3) {continue}
             begin := i * f.network.config.packet_bytes
             packet := f.network.bytes[begin:begin + p.count]
-            meta, _, status := schema.inspect(packet)
-            if status.error != .None {continue}
+            packet_kind, _, routed := schema.packet_route(packet)
+            if !routed {continue}
             index := int(p.to) - 2
-            if meta.kind == 33 {
+            if packet_kind == 33 {
                 testing.expect(t, index == 0)
-                tag := packet[schema.HEADER_BYTES]
+                tag := packet[payload_at(packet)]
                 w := int((tag >> 2) & 7) + 1
                 widths[w] = true
                 sizes[index] += u64(17 + 2 * (int(tag >> 5) + 1 + w))
-            } else if meta.kind == 10 || meta.kind == 18 || meta.kind == 24 {
+            } else if packet_kind == 10 || packet_kind == 18 || packet_kind == 24 {
                 testing.expect(t, index == 1)
                 sizes[index] += 48
             } else {
@@ -64,10 +64,9 @@ compact_delta_corruption_never_publishes_or_acknowledges :: proc(t: ^testing.T) 
             if !p.active || p.from != 1 || p.to != 2 {continue}
             begin := i * f.network.config.packet_bytes
             bytes := f.network.bytes[begin:begin + p.count]
-            meta, _, report := schema.inspect(bytes)
-            if report.error == .None && meta.kind == 33 {
-                packet = make([]u8, len(bytes))
-                copy(packet, bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
+            if routed && packet_kind == 33 {
+                packet = capture_canonical(&f.server, bytes)
                 break
             }
         }
@@ -109,7 +108,7 @@ compact_delta_corruption_never_publishes_or_acknowledges :: proc(t: ^testing.T) 
         }
         parts_checksum(bytes)
         before := c.stats.rejected_packets
-        testing.expect_value(t, transport.send(&f.server.wire, 2, .Unreliable, bytes), transport.Send_Result.Sent)
+        testing.expect_value(t, send_connected(&f.server.wire, 2, .Unreliable, bytes), transport.Send_Result.Sent)
         transport.memory_advance(&f.network, f.clock)
         net.client_pump(c, f.clock * 1000 / 60)
         testing.expect_value(t, c.snapshot_latest, head)

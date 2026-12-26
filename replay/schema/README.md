@@ -78,6 +78,21 @@ predict gameplay that depends on excluded state.
 
 ## Envelopes
 
+The [connected representation](connected.odin) of selected Replay messages
+uses one byte `0xd0 | (width - 1)`, a one-byte kind, the absolute tick in
+the shortest 1–8 little-endian bytes, the original eight-byte checksum and
+the original body. The transport must preserve message boundaries. For a
+canonical message packed into disposable storage, `shorten_packet` returns a
+suffix of that buffer. It overwrites the old prefix. Receive into a buffer
+with `CONNECTED_HEADROOM` spare bytes in front. `restore_packet` writes only
+the missing prefix using the context and received size. It leaves the checksum
+untouched. Normal unpack then validates the entire reconstructed message.
+
+For capture tools, `packet_route` reads the untrusted kind and tick of either
+format. With an initialized Replay endpoint, `net.canonical_delivery` expands a
+received record in caller scratch. Use the normal unpack checks before trusting
+any data. Generic `inspect` still expects a standalone canonical envelope.
+
 `pack` and `unpack` add a 52-byte versioned envelope around one canonical value:
 
 ```text

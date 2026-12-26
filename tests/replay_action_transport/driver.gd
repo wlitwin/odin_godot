@@ -20,7 +20,11 @@ func run():
   assert(game.probe("actions")==1);write("host",{"actions":game.probe("actions")})
  else:
   await create_timer(2.0).timeout
-  game.arm();write("armed",{"ready":true})
+  game.arm()
+  var session := {}
+  for key in ["epoch","content","action","inputs","snapshot_ack","request"]:
+   session[key] = str(game.probe(key))
+  write("armed",session)
   if OS.get_environment("REPLAY_ACTION_MODE")=="heartbeat":
    assert(await until(func():return FileAccess.file_exists(folder+"/proxy/dropped.json")))
   game.issue()

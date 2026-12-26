@@ -1,7 +1,7 @@
 # Compact scheduled-input windows
 
 Compact scheduled-input windows reduce repeated control and aim data without
-changing the ticks a client submits. Protocol 7 adds envelope kind 15,
+changing the ticks a client submits. Use envelope kind 15,
 `Inputs_Compact`. It carries the same generation,
 checkpoint serial, ordered ticks, controls and view stamps as the full kind-4
 packet. The sender keeps the same eight-sample redundancy window and sends at the
@@ -30,7 +30,7 @@ The five unused high bits must be zero. A difference must change at least one by
 The sender chooses it only when the bitmap and changes are smaller than a full
 view. Control equality uses canonical bytes, preserving distinctions such as the
 bit patterns of signed zero. If compact framing would not save space, the sender
-uses the full input packet; both forms are accepted by protocol-7 receivers.
+uses the full input packet; both forms are accepted by protocol-8 receivers.
 
 Decode is bounded and transactional. Truncation, trailing bytes, reserved flags,
 invalid reuse, tick overflow, bitmap overflow and invalid canonical values reject

@@ -109,7 +109,7 @@ ahead_snapshot_then_later_welcome_in_one_pump_does_not_double_bootstrap :: proc(
 
         switch field.path {
         case "$.contract":
-            value = client.contract
+            value = net.session_contract(client.contract)
         case "$.spectator":
             value = 0
         case "$.sent_ms":

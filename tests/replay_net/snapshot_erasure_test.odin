@@ -29,7 +29,7 @@ repeated_missing_snapshot_fragments_do_not_force_a_world_resync :: proc(t: ^test
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
             // Lose the first two data shards of every newly emitted world, after the
             // transport accepted them. Facts and later snapshots continue normally.
-            index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
+            index := int(bytes[payload_at(bytes) + 36]) | int(bytes[payload_at(bytes) + 37]) << 8
 
             if index == 0 || index == 1 {
                 packet.active = false
@@ -64,7 +64,7 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         }
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-        candidate := parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24])
+        candidate := parts_read64(bytes[payload_at(bytes) + 16:payload_at(bytes) + 24])
 
         if candidate <= f.client.snapshot_latest {
             continue
@@ -79,7 +79,7 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
             value := f.memory.bytes[j * f.memory.config.packet_bytes:j * f.memory.config.packet_bytes + p.count]
 
-            if parts_read64(value[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) == candidate {
+            if parts_read64(value[payload_at(value) + 16:payload_at(value) + 24]) == candidate {
                 n += 1
             }
         }
@@ -103,14 +103,13 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
 
-        if parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) != id {
+        if parts_read64(bytes[payload_at(bytes) + 16:payload_at(bytes) + 24]) != id {
             continue
         }
 
-        index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
+        index := int(bytes[payload_at(bytes) + 36]) | int(bytes[payload_at(bytes) + 37]) << 8
         at = kind == 17 ? index : 4 + index
-        packets[at] = make([]u8, len(bytes))
-        copy(packets[at], bytes)
+        packets[at] = capture_canonical(&f.client, bytes)
     }
 
     for packet in packets {
@@ -210,7 +209,7 @@ snapshot_parity_buffers_are_bounded_and_expire_when_loss_exceeds_repair_capacity
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
+            index := int(bytes[payload_at(bytes) + 36]) | int(bytes[payload_at(bytes) + 37]) << 8
 
             if index < 3 {
                 packet.active = false

@@ -19,7 +19,11 @@ func run():
   assert(await until(func():return FileAccess.file_exists(folder+"/client.json")))
  else:
   await create_timer(2.0).timeout
-  game.arm();write("armed",{"ready":true})
+  game.arm()
+  var session := {}
+  for key in ["epoch","content","action","inputs","snapshot_ack","request"]:
+   session[key] = str(game.probe(key))
+  write("armed",session)
   assert(await until(func():return FileAccess.file_exists(folder+"/proxy/dropped.json")))
   game.issue()
   assert(await until(func():return game.probe("done")==1))

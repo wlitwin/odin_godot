@@ -1,8 +1,8 @@
 package replay_cavecrawl
 import gd "godot:godot"
 import net "godot:replay/net"
-#assert(net.PROTOCOL_VERSION == 7)
-// Protocol-7 Observation kind; the production packet enum is private.
+#assert(net.PROTOCOL_VERSION == 8)
+// Observation kinds for protocol 8. The production packet enum is private.
 OBSERVATION_KIND :: u16(14)
 OBSERVATION_COMPACT_KIND :: u16(26)
 import transport "godot:replay/transport"
@@ -33,11 +33,11 @@ context_gate_open :: proc(self: ^ReplayCave) {
             bytes: []u8,
         ) -> transport.Send_Result {
             g := cast(^Context_Gate)user
-            meta, _, report := schema.inspect(bytes)
+            wire_kind, _, routed := schema.packet_route(bytes)
 
             if g.blocked &&
-               report.error == .None &&
-               (meta.kind == OBSERVATION_KIND || meta.kind == OBSERVATION_COMPACT_KIND) {
+               routed &&
+               (wire_kind == OBSERVATION_KIND || wire_kind == OBSERVATION_COMPACT_KIND) {
                 g.dropped += 1
                 return .Sent
             }

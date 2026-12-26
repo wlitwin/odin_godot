@@ -25,7 +25,7 @@ frontier_snapshot :: proc(f: ^Fixture, valid: bool = true) {
         content = c.cfg.content,
     }
     assert(schema.pack(&c.codecs.snapshot, packet, meta, bytes[:]).error == .None)
-    assert(transport.send(&f.server.wire, 2, .Unreliable, bytes[:count]) == .Sent)
+    assert(send_connected(&f.server.wire, 2, .Unreliable, bytes[:count]) == .Sent)
     transport.memory_advance(&f.network, f.clock)
     assert(net.client_pump(c, f.clock * 1000 / 60) == .None)
 }
@@ -84,11 +84,13 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
     for packet, i in f.memory.packets {
         if packet.active && packet.from == 1 && packet.to == 2 {
             data := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := schema.inspect(data)
+            packet_kind, packet_tick, routed := schema.packet_route(data)
 
-            if report.error == .None && meta.kind == 17 && meta.tick > latest {
-                latest = meta.tick
-                count = copy(bytes[:], data)
+            if routed && packet_kind == 17 && packet_tick > latest {
+                latest = packet_tick
+                canonical := capture_canonical(c, data)
+                count = copy(bytes[:], canonical)
+                delete(canonical)
             }
         }
     }
@@ -113,7 +115,7 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
     }
 
     raw := transport.memory_transport(&f.ends[0])
-    assert(transport.send(&raw, 2, .Unreliable, bytes[:count]) == .Sent)
+    assert(send_connected(&raw, 2, .Unreliable, bytes[:count]) == .Sent)
     f.clock += 20
     transport.memory_advance(&f.memory, f.clock)
     assert(net.client_pump(c, f.clock * 1000 / 60) == .None)

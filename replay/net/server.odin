@@ -396,7 +396,7 @@ server_init_core :: proc(
     s.inputs = make([]Input_Slot(Control), MAX_PEERS * cfg.history, allocator)
     s.facts = make([]Facts_Packet(Event), cfg.history, allocator)
     s.checkpoints = make([]Welcome_Packet(State, Control, Seats), MAX_PEERS, allocator)
-    s.rxb = make([]u8, tr.MAX_PACKET_BYTES, allocator)
+    s.rxb = make([]u8, tr.MAX_PACKET_BYTES + sc.CONNECTED_HEADROOM, allocator)
     s.txb = make([]u8, tr.MAX_PACKET_BYTES, allocator)
 
     stage = "snapshot.cache"
@@ -659,13 +659,13 @@ server_pump :: proc(
     for _ in 0 ..< s.cfg.packets_per_pump {
         remaining := s.cfg.bytes_per_pump - bytes
 
-        if remaining == 0 {
+        if remaining <= sc.CONNECTED_HEADROOM {
             break
         }
 
         // Let the transport retain the next complete packet until a pump has
         // enough byte budget. Dequeuing and then rejecting would lose reliability.
-        packet := tr.receive(&s.wire, s.rxb[:min(len(s.rxb), remaining)])
+        packet := tr.receive(&s.wire, receive_space(s.rxb, remaining))
 
         if packet.state == .Empty || packet.state == .Disconnected || packet.state == .Buffer_Too_Small {
             break
@@ -684,7 +684,13 @@ server_pump :: proc(
             return .Fenced
         }
 
-        server_receive(s, packet.from, s.rxb[:packet.count])
+        frame := incoming(&s.codecs, &s.cfg, s.rxb, packet.count)
+        if frame == nil {
+            s.stats.rejected_packets += 1
+            continue
+        }
+        bytes += len(frame) - packet.count
+        server_receive(s, packet.from, frame)
     }
 
     if flush_egress {
@@ -940,7 +946,7 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
             return
         }
 
-        if meta.epoch != s.cfg.epoch || meta.content != s.cfg.content || hello.contract != s.contract {
+        if meta.epoch != s.cfg.epoch || meta.content != s.cfg.content || hello.contract != session_contract(s.contract) {
             server_reject(s, from, .Contract, meta)
             return
         }
@@ -1646,7 +1652,7 @@ server_send :: proc(
     s: ^Server($State, $Control, $Action, $Event, $Seats),
     to: tr.Peer_Id,
     channel: tr.Channel,
-    bytes: []u8,
+    packet: []u8,
 ) -> tr.Send_Result {
     if error := server_access(s); error != .None {
         return .Disconnected
@@ -1667,6 +1673,7 @@ server_send :: proc(
 
     // Admission reserves modest framing/retry headroom per logical packet.
     // Statistics still count only bytes actually accepted by the transport.
+    bytes := outgoing(&s.codecs, packet)
     cost := len(bytes) + 32
 
     if len(bytes) > s.tx_remaining || (peer != nil && peer.send_budget < f64(cost)) {
@@ -1679,6 +1686,7 @@ server_send :: proc(
     if result == .Sent {
         s.stats.tx_packets += 1
         s.stats.tx_bytes += u64(len(bytes))
+        s.stats.envelope_bytes_saved += u64(len(packet)-len(bytes))
         s.tx_remaining -= len(bytes)
 
         if peer != nil {

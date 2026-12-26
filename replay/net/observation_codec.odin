@@ -138,9 +138,7 @@ client_send_observation :: proc(c: ^Client($S, $C, $A, $E, $N), packet: Observat
                 return
             }
 
-            if tr.send(&c.wire, c.authority, .Unreliable, c.txb[:sc.HEADER_BYTES + count]) == .Sent {
-                c.stats.tx_packets += 1
-                c.stats.tx_bytes += u64(sc.HEADER_BYTES + count)
+            if client_send_frame(c, .Unreliable, c.txb[:sc.HEADER_BYTES + count]) == .Sent {
                 c.stats.compact_observations += 1
                 c.stats.observation_bytes_saved += u64(len(canonical) - count)
             }

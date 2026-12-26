@@ -389,7 +389,9 @@ normal_input_oracle :: proc(a: ^Dense_Actor) -> bool {
             return false
         }
 
-        meta, fingerprint, report := schema.inspect(scratch[:packet.count])
+        expanded: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+        canonical := net.canonical_delivery(&a.client, scratch[:packet.count], expanded[:])
+        meta, fingerprint, report := schema.inspect(canonical)
 
         if report.error != .None {
             return false

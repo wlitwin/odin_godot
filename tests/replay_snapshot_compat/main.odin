@@ -149,6 +149,8 @@ run :: proc(old_server, old_client: bool) {
     }
 
     contract := old_server ? os.contract : ns.contract
+    mixed := old_client != old_server
+    // Identical game state isolates the framing change at admission.
     assert(contract == (old_client ? oc.contract : nc.contract))
 
     for tick in u64(0) ..< 400 {
@@ -167,50 +169,40 @@ run :: proc(old_server, old_client: bool) {
             assert(net.client_pump(&nc, now) == .None)
         }
 
-        if old_server {
-            assert(old.server_step(&os) == .None)
-        } else {
-            assert(net.server_step(&ns) == .None)
+        // Frozen protocol-7 runners must be rejected at admission. Never
+        // deliver a connected packet under an incompatible session contract.
+        if mixed {
+            if old_client && oc.phase == .Rejected {
+                assert(oc.rejection == .Contract && oc.authority_frame.tick == 0)
+                fmt.println("REJECTED_PROTOCOL_7_CLIENT")
+                return
+            }
+            if !old_client && nc.phase == .Rejected {
+                assert(nc.rejection == .Contract && nc.authority_frame.tick == 0)
+                fmt.println("REJECTED_PROTOCOL_7_SERVER")
+                return
+            }
+            assert(old_client ? oc.phase != .Running : nc.phase != .Running)
+            continue
         }
 
-        if old_client {
-            if oc.phase == .Running {
-                err := old.client_step(&oc, Control{})
-                assert(err == .None || err == .Capacity)
-            }
+        assert(net.server_step(&ns) == .None)
 
-            changes: [512]view.Change(old.Net_Event(Event))
-
-            for view.drain(&oc.journal, changes[:]) > 0 {}
-        } else {
-            if nc.phase == .Running {
-                err := net.client_step(&nc, Control{})
-                assert(err == .None || err == .Capacity)
-            }
-
-            changes: [512]view.Change(net.Net_Event(Event))
-
-            for view.drain(&nc.journal, changes[:]) > 0 {}
+        if nc.phase == .Running {
+            err := net.client_step(&nc, Control{})
+            assert(err == .None || err == .Capacity)
         }
+
+        changes: [512]view.Change(net.Net_Event(Event))
+
+        for view.drain(&nc.journal, changes[:]) > 0 {}
     }
 
-    received: u64
-
-    if old_client {
-        assert(oc.phase == .Running && oc.stats.resyncs == 0)
-        received = oc.authority_frame.tick
-        assert(oc.authority_frame.state.tick == received)
-    } else {
-        assert(nc.phase == .Running && nc.stats.resyncs == 0)
-        received = nc.authority_frame.tick
-        assert(nc.authority_frame.state.tick == received)
-    }
-
-    assert(received > 370)
-
-    if !old_server {
-        assert((ns.stats.fragmented_snapshots + ns.stats.lz4_snapshots > 200) == !old_client)
-    }
+    assert(!mixed)
+    assert(nc.phase == .Running && nc.stats.resyncs == 0)
+    received := nc.authority_frame.tick
+    assert(received > 370 && nc.authority_frame.state.tick == received)
+    assert(ns.stats.fragmented_snapshots + ns.stats.lz4_snapshots > 200)
 
     fmt.printf(
         "SNAPSHOT_COMPAT_OK old_server=%v old_client=%v contract=%d received=%d\n",

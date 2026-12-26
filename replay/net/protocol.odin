@@ -119,8 +119,7 @@ Snapshot_Ack :: struct {
     generation, serial, id, hash: u64,
 }
 
-// Optional protocol-7 extension. Peers advertise support after each Welcome;
-// the base contract, existing packet schemas and checkpoint format stay exact.
+// Peers advertise optional payload codecs after each Welcome.
 @(private)
 Features_Packet :: struct {
     generation, serial, features: u64,
@@ -441,6 +440,13 @@ codecs_destroy :: proc(c: ^Codecs) {
     }
 }
 
+// The hello binds both contracts. Epoch discovery and checkpoint lookup
+// only need the model. Incompatible peers receive an explicit rejection
+// before exchanging any connected messages.
+session_contract :: proc(model: u64) -> u64 {
+    return (model ~ (0x5749524500000000 | PROTOCOL_VERSION)) * 0x100000001b3
+}
+
 @(private)
 contract_hash :: proc(
     c: ^Codecs,
@@ -453,7 +459,7 @@ contract_hash :: proc(
     authority_policy: u64 = 0,
 ) -> u64 {
     values := [?]u64 {
-        PROTOCOL_VERSION,
+        MODEL_VERSION,
         u64(seats),
         u64(cfg.hz),
         u64(cfg.require_permit),

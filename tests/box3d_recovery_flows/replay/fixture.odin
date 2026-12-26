@@ -577,9 +577,9 @@ append_packet :: proc(
     from: transport.Peer_Id,
     channel: transport.Channel,
 ) -> bool {
-    meta, _, report := schema.inspect(bytes)
+    kind, tick, routed := schema.packet_route(bytes)
 
-    if !check(t, report.error == .None, "real packet envelope") {
+    if !check(t, routed, "real packet envelope") {
         return false
     }
 
@@ -591,6 +591,11 @@ append_packet :: proc(
         return false
     }
 
+    // Only complete physics chunks use the full metadata below.
+    meta := schema.Envelope_Meta{kind = kind, tick = tick}
+    if !schema.is_connected_packet(bytes) {
+        meta, _, _ = schema.inspect(bytes)
+    }
     copy_bytes := make([]u8, len(bytes))
     copy(copy_bytes, bytes)
     out.rows[out.count] = {copy_bytes, from, channel, meta, bd.hash_bytes(bytes)}
@@ -647,7 +652,9 @@ deliver :: proc(t: ^testing.T, packets: ^Packets, sender: ^transport.Transport, 
 
 retain_kinds :: proc(t: ^testing.T, c: ^Flow, packets: ^Packets, old: ^Old) -> bool {
     for packet in packets.rows[:packets.count] {
-        _, fingerprint, report := schema.inspect(packet.bytes)
+        scratch: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+        canonical := net.canonical_delivery(&c.p.server, packet.bytes, scratch[:])
+        _, fingerprint, report := schema.inspect(canonical)
 
         if !check(t, report.error == .None, "captured schema identity") {
             return false

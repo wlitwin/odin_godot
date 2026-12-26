@@ -563,7 +563,7 @@ checkpoint_codecs_destroy :: proc(c: ^Checkpoint_Codecs) {
 @(private)
 checkpoint_body_size :: proc(c: ^Checkpoint_Codecs, h: Checkpoint_Header, s: Checkpoint_Settings) -> (int, bool) {
     if h.version != CHECKPOINT_VERSION ||
-       h.protocol != PROTOCOL_VERSION ||
+       h.protocol != MODEL_VERSION ||
        !config_valid(checkpoint_config(h, s)) ||
        h.peers > MAX_PEERS ||
        h.actions > MAX_PEERS * ACTION_CAPACITY ||

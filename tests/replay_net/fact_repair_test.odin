@@ -29,19 +29,19 @@ a_missing_fact_is_repaired_before_a_held_reliable_stream_recovers :: proc(t: ^te
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, packet_tick, routed := schema.packet_route(bytes)
 
-            if report.error != .None {
+            if !routed {
                 continue
             }
 
-            if meta.kind == 6 && meta.tick == target && packet.channel == .Reliable {
+            if packet_kind == 6 && packet_tick == target && packet.channel == .Reliable {
                 packet.ready = false
                 packet.due = release
                 held = true
             }
 
-            if (meta.kind == 19 || meta.kind == 27) && meta.tick >= target && meta.tick - target <= 3 {
+            if (packet_kind == 19 || packet_kind == 27) && packet_tick >= target && packet_tick - target <= 3 {
                 packet.active = false
                 dropped += 1
             }
@@ -79,7 +79,7 @@ repair_inject :: proc(f: ^Parts_Fixture, request: Repair_Request_Record, epoch: 
         schema.pack(&codec, request, {kind = 22, epoch = epoch == 0 ? f.server.cfg.epoch : epoch, content = f.server.cfg.content}, bytes[:]).error ==
         .None,
     )
-    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes[:schema.HEADER_BYTES + codec.wire_size]) == .Sent)
+    assert(send_connected(&f.client.wire, 1, .Unreliable, bytes[:schema.HEADER_BYTES + codec.wire_size]) == .Sent)
 }
 
 repair_pump_server :: proc(f: ^Parts_Fixture) {
@@ -239,13 +239,13 @@ fact_repair_retries_lost_requests_and_replies_and_accepts_late_reliable_duplicat
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, packet_tick, routed := schema.packet_route(bytes)
 
-            if report.error != .None {
+            if !routed {
                 continue
             }
 
-            if packet.from == 2 && meta.kind == 22 && !request_lost {
+            if packet.from == 2 && packet_kind == 22 && !request_lost {
                 packet.active = false
                 request_lost = true
             }
@@ -254,7 +254,7 @@ fact_repair_retries_lost_requests_and_replies_and_accepts_late_reliable_duplicat
                 continue
             }
 
-            if meta.kind == 6 && meta.tick == target {
+            if packet_kind == 6 && packet_tick == target {
                 if packet.channel == .Reliable {
                     packet.ready = false
                     packet.due = release
@@ -264,7 +264,7 @@ fact_repair_retries_lost_requests_and_replies_and_accepts_late_reliable_duplicat
                 }
             }
 
-            if (meta.kind == 19 || meta.kind == 27) && meta.tick >= target && meta.tick - target <= 3 {
+            if (packet_kind == 19 || packet_kind == 27) && packet_tick >= target && packet_tick - target <= 3 {
                 packet.active = false
             }
         }

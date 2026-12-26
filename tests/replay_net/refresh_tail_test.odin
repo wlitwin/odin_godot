@@ -59,7 +59,7 @@ refresh_tail_fact :: proc(
         schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
         .None,
     )
-    assert(transport.send(&f.server.wire, peer, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
+    assert(send_connected(&f.server.wire, peer, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
 }
 
 refresh_tail_welcome :: proc(

@@ -260,7 +260,8 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         s.profile_sample,
     )
 
-    if size > s.cfg.unreliable_packet_limit && tx.parts_enabled && tx.baseline_id != 0 {
+    wire_size := size - sc.connected_saving(meta.tick)
+    if wire_size > s.cfg.unreliable_packet_limit && tx.parts_enabled && tx.baseline_id != 0 {
         if len(tx.part_wire) < size {
             delete(tx.part_wire, tx.allocator)
             tx.part_wire = make([]u8, size, tx.allocator)
@@ -277,7 +278,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         return
     }
 
-    channel := size > s.cfg.unreliable_packet_limit ? tr.Channel.Reliable : tr.Channel.Unreliable
+    channel := wire_size > s.cfg.unreliable_packet_limit ? tr.Channel.Reliable : tr.Channel.Unreliable
 
     if channel == .Reliable && tx.reliable_pending != 0 {
         return

@@ -188,9 +188,9 @@ capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> transport.Transport {
             return .Backpressure
         }
 
-        meta, _, report := schema.inspect(bytes)
+        kind, tick, routed := schema.packet_route(bytes)
 
-        if report.error != .None {
+        if !routed {
             net.complete_data_destroy(&owned)
             return .Backpressure
         }
@@ -206,7 +206,7 @@ capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> transport.Transport {
             }
         }
 
-        capture.packets[capture.count] = {owned, meta.tick, meta.kind}
+        capture.packets[capture.count] = {owned, tick, kind}
         capture.count += 1
         capture.bytes += u64(len(bytes))
         return .Sent

@@ -81,15 +81,14 @@ value_packet :: proc(f: ^Value_Fixture($C), value: C) -> []u8 {
         }
 
         assert(packet.state == .Received)
-        meta, _, report := schema.inspect(buffer[:packet.count])
+        packet_kind, _, routed := schema.packet_route(buffer[:packet.count])
 
-        if report.error != .None || meta.kind != 14 && meta.kind != 26 {
+        if !routed || packet_kind != 14 && packet_kind != 26 {
             continue
         }
 
         delete(result)
-        result = make([]u8, packet.count)
-        copy(result, buffer[:packet.count])
+        result = capture_canonical(&f.server, buffer[:packet.count])
     }
 
     assert(len(result) > 0)
@@ -113,7 +112,7 @@ dense_observations_use_the_full_format_without_inflation :: proc(t: ^testing.T) 
     testing.expect_value(t, meta.kind, u16(14))
     testing.expect_value(t, len(bytes), schema.HEADER_BYTES + f.client.codecs.observation.wire_size)
     testing.expect_value(t, f.client.stats.compact_observations, u64(0))
-    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    assert(send_connected(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
     transport.memory_advance(&f.memory, f.clock)
     net.server_pump(&f.server, f.clock * 16)
     net.server_step(&f.server)
@@ -140,7 +139,7 @@ compact_observations_preserve_signed_zero_and_reject_bad_canonical_values :: pro
     defer delete(bytes)
     meta, fingerprint, _ := schema.inspect(bytes)
     testing.expect_value(t, meta.kind, u16(26))
-    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    assert(send_connected(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
     transport.memory_advance(&f.memory, f.clock)
     f.clock += 1
     net.server_pump(&f.server, f.clock * 16)
@@ -169,7 +168,7 @@ compact_observations_preserve_signed_zero_and_reject_bad_canonical_values :: pro
     assert(schema.pack_bytes(fingerprint, meta, payload, bad).error == .None)
     before := f.server.held
     rejected := f.server.stats.rejected_inputs
-    assert(transport.send(&f.client.wire, 1, .Unreliable, bad) == .Sent)
+    assert(send_connected(&f.client.wire, 1, .Unreliable, bad) == .Sent)
     transport.memory_advance(&f.memory, f.clock)
     f.clock += 1
     net.server_pump(&f.server, f.clock * 16)

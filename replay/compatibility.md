@@ -28,7 +28,8 @@ These are source constants, not a single library release number:
 | Format or protocol | Current constant |
 | --- | --- |
 | Canonical RPLY envelope | `schema.FORMAT_VERSION = 1`, 52-byte header |
-| Authority gameplay protocol | `net.PROTOCOL_VERSION = 7` |
+| Authority gameplay protocol | `net.PROTOCOL_VERSION = 8`, connected headers of 11–18 bytes |
+| Durable model contract | `net.MODEL_VERSION = 7` |
 | Complete authority checkpoint | `net.CHECKPOINT_VERSION = 4` |
 | Durable authority record / control RPC | `authority.VERSION = 3` / `RPC_VERSION = 2` |
 | Enrollment bundle / create-join protocol / client journal | `provision.VERSION = 1` / `PROTOCOL = 1` / `ENROLLMENT_VERSION = 1` |

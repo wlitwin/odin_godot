@@ -311,11 +311,11 @@ actual_input_receiver_rejects_conflicts_and_physics_view_bounds_ignore_rtt :: pr
     defer delete(original)
     conflict := input_packet(t, pair, 4, 11)
     defer delete(conflict)
-    testing.expect_value(t, transport.send(&remote, 1, .Unreliable, original), transport.Send_Result.Sent)
+    testing.expect_value(t, transport.send(&remote, 1, .Unreliable, schema.shorten_packet(original)), transport.Send_Result.Sent)
     transport.memory_advance(&pair.memory, 0)
     net.server_pump(&pair.server, 0)
     before := pair.server.stats.rejected_inputs
-    testing.expect_value(t, transport.send(&remote, 1, .Unreliable, conflict), transport.Send_Result.Sent)
+    testing.expect_value(t, transport.send(&remote, 1, .Unreliable, schema.shorten_packet(conflict)), transport.Send_Result.Sent)
     transport.memory_advance(&pair.memory, 0)
     net.server_pump(&pair.server, 0)
     testing.expect_value(t, pair.server.stats.rejected_inputs, before + 1)
@@ -337,7 +337,7 @@ actual_input_receiver_rejects_conflicts_and_physics_view_bounds_ignore_rtt :: pr
     pair.server.peers[1].rtt_floor_ms = 1
     low := input_packet(t, pair, 9, 0, view)
     defer delete(low)
-    transport.send(&remote, 1, .Unreliable, low)
+    transport.send(&remote, 1, .Unreliable, schema.shorten_packet(low))
     transport.memory_advance(&pair.memory, 0)
     net.server_pump(&pair.server, 0)
     net.server_step(&pair.server)
@@ -349,7 +349,7 @@ actual_input_receiver_rejects_conflicts_and_physics_view_bounds_ignore_rtt :: pr
     view.from_tick, view.to_tick = 8, 8
     high := input_packet(t, pair, 10, 0, view)
     defer delete(high)
-    transport.send(&remote, 1, .Unreliable, high)
+    transport.send(&remote, 1, .Unreliable, schema.shorten_packet(high))
     transport.memory_advance(&pair.memory, 0)
     net.server_pump(&pair.server, 0)
     net.server_step(&pair.server)
@@ -466,7 +466,8 @@ actual_action_receiver_deduplicates_exact_values_and_rejects_conflicting_sequenc
     gap := action_packet(t, pair, 3, 4, .Spawn)
     defer delete(gap)
 
-    for bytes, index in ([?][]u8{original, original, changed, gap}) {
+    first := schema.shorten_packet(original)
+    for bytes, index in ([?][]u8{first, first, schema.shorten_packet(changed), schema.shorten_packet(gap)}) {
         before_rejected, before_duplicates := pair.server.stats.rejected_packets, pair.server.stats.duplicate_actions
         testing.expect_value(t, transport.send(&wire, 1, .Reliable, bytes), transport.Send_Result.Sent)
         transport.memory_advance(&pair.memory, 0)

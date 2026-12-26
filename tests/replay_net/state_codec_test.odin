@@ -158,17 +158,21 @@ garden_roundtrip :: proc(t: ^testing.T, width: int, delta: bool) {
 
                 start := i * memory.config.packet_bytes
                 bytes := memory.bytes[start:start + packet.count]
-                meta, fingerprint, report := sc.inspect(bytes)
+                kind, _, routed := sc.packet_route(bytes)
 
-                if report.error != .None || meta.kind != 7 {
+                if !routed || kind != 7 {
                     continue
                 }
 
                 // A well-framed full snapshot with a bad tile index must
                 // be rejected before becoming a baseline or a correction.
-                body := bytes[sc.HEADER_BYTES:]
+                canonical := capture_canonical(client, bytes)
+                defer delete(canonical)
+                meta, fingerprint, _ := sc.inspect(canonical)
+                body := canonical[sc.HEADER_BYTES:]
                 body[len(body) - 6] = 255
-                assert(sc.pack_bytes(fingerprint, meta, body, bytes).error == .None)
+                assert(sc.pack_bytes(fingerprint, meta, body, canonical).error == .None)
+                assert(copy(bytes, sc.shorten_packet(canonical)) == len(bytes))
                 corrupted = true
                 break
             }

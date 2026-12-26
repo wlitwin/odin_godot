@@ -99,7 +99,7 @@ Room, supply a model with the client prediction group even on the original host,
 because that same model can be used after a role change. Existing conversion APIs
 compute the target policy's contract and do not grant authority to the new bytes.
 
-Gameplay protocol 7 and checkpoint layout 4 are unchanged. The opt-in policy stamp
+Replication uses gameplay protocol 8 and checkpoint layout 4. The opt-in policy stamp
 distinguishes the new capability without changing existing zero-policy contracts.
 Normal private-state backup recipient authorization remains required; interest
 filtering does not make a full checkpoint safe for untrusted recipients.

@@ -59,9 +59,9 @@ catchup_matures_old_watched_events_before_prediction_reuses_their_slots :: proc(
                 bytes := f.network.bytes[i *
                 f.network.config.packet_bytes:i * f.network.config.packet_bytes +
                 packet.count]
-                meta, _, report := schema.inspect(bytes)
+                packet_kind, _, routed := schema.packet_route(bytes)
 
-                if report.error == .None && meta.kind == 6 {
+                if routed && packet_kind == 6 {
                     packet.active = false
                 }
             }

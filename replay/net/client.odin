@@ -269,7 +269,7 @@ client_init :: proc(
     c.observed = make([]r.Frame(State), cfg.history, allocator)
     c.observed_valid = make([]bool, cfg.history, allocator)
     c.observed_ids = make([]u64, cfg.history, allocator)
-    c.rxb = make([]u8, tr.MAX_PACKET_BYTES, allocator)
+    c.rxb = make([]u8, tr.MAX_PACKET_BYTES + sc.CONNECTED_HEADROOM, allocator)
     c.txb = make([]u8, tr.MAX_PACKET_BYTES, allocator)
     c.input_scratch = make([]u8, c.codecs.inputs.wire_size, allocator)
     c.input_sent = make([]Input_Sent, cfg.history, allocator)
@@ -770,7 +770,7 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
                 c.hello_sent = true
             }
         } else {
-            packet := Hello_Packet{c.contract, c.token, c.spectator, c.now, c.incarnation}
+            packet := Hello_Packet{session_contract(c.contract), c.token, c.spectator, c.now, c.incarnation}
 
             if client_send(c, &c.codecs.hello, .Hello, packet, 0, .Reliable) == .Sent {
                 c.last_hello = c.now
@@ -793,13 +793,13 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
     for _ in 0 ..< c.cfg.packets_per_pump {
         remaining := c.cfg.bytes_per_pump - bytes
 
-        if remaining == 0 {
+        if remaining <= sc.CONNECTED_HEADROOM {
             break
         }
 
         // receive retains a packet when the remaining budget cannot hold it.
         // Every legal packet fits a fresh pump (config minimum = transport max).
-        packet := tr.receive(&c.wire, c.rxb[:min(len(c.rxb), remaining)])
+        packet := tr.receive(&c.wire, receive_space(c.rxb, remaining))
 
         if packet.state == .Empty || packet.state == .Disconnected || packet.state == .Buffer_Too_Small {
             break
@@ -826,7 +826,13 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
             return .Fenced
         }
 
-        if err := client_receive(c, c.rxb[:packet.count]); err != .None {
+        frame := incoming(&c.codecs, &c.cfg, c.rxb, packet.count)
+        if frame == nil {
+            c.stats.rejected_packets += 1
+            continue
+        }
+        bytes += len(frame) - packet.count
+        if err := client_receive(c, frame); err != .None {
             return err
         }
     }
@@ -1831,10 +1837,7 @@ client_send_input_packet :: proc(c: ^Client($S, $C, $A, $E, $N), packet: Inputs_
 
     bytes := c.txb[:sc.HEADER_BYTES + n]
 
-    if tr.send(&c.wire, c.authority, .Unreliable, bytes) == .Sent {
-        c.stats.tx_packets += 1
-        c.stats.tx_bytes += u64(len(bytes))
-
+    if client_send_frame(c, .Unreliable, bytes) == .Sent {
         for i in 0 ..< int(packet.count) {
             client_note_input_sent(c, packet.samples[i].tick)
         }
@@ -1895,14 +1898,7 @@ client_send :: proc(
     }
 
     bytes := c.txb[:sc.HEADER_BYTES + schema.wire_size]
-    result := tr.send(&c.wire, c.authority, channel, bytes)
-
-    if result == .Sent {
-        c.stats.tx_packets += 1
-        c.stats.tx_bytes += u64(len(bytes))
-    }
-
-    return result
+    return client_send_frame(c, channel, bytes)
 }
 
 @(private)

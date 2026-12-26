@@ -371,7 +371,9 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
             return false
         }
 
-        meta, fingerprint, report := schema.inspect(scratch[:packet.count])
+        expanded: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+        canonical := net.canonical_delivery(&p.client, scratch[:packet.count], expanded[:])
+        meta, fingerprint, report := schema.inspect(canonical)
 
         if !check(t, report.error == .None, "actual envelope") {
             return false
@@ -507,7 +509,9 @@ deliver_original :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer, parts: bool) -> 
     sender := transport.memory_transport(&p.endpoints[0])
 
     for packet in x.packets.items[:x.packets.count] {
-        _, fingerprint, report := schema.inspect(packet.bytes)
+        expanded: [transport.MAX_PACKET_BYTES + schema.CONNECTED_HEADROOM]u8
+        canonical := net.canonical_delivery(&p.client, packet.bytes, expanded[:])
+        _, fingerprint, report := schema.inspect(canonical)
 
         if !check(t, report.error == .None, "retained envelope intact") {
             return false

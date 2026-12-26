@@ -81,7 +81,7 @@ client_recent_actions :: proc(c: ^Client($S, $C, $A, $E, $N)) {
     if client_send_bytes(c, c.txb[:cursor]) {
         c.stats.action_copy_batches += 1
         c.stats.action_copies += u64(count)
-        c.stats.action_copy_bytes += u64(cursor)
+        c.stats.action_copy_bytes += u64(cursor - sc.connected_saving(meta.tick))
     }
 }
 
@@ -91,19 +91,13 @@ client_send_bytes :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8) -> bool {
         return false
     }
 
-    if tr.send(&c.wire, c.authority, .Unreliable, bytes) == .Sent {
-        c.stats.tx_packets += 1
-        c.stats.tx_bytes += u64(len(bytes))
-        return true
-    }
-
-    return false
+    return client_send_frame(c, .Unreliable, bytes) == .Sent
 }
 
 @(private)
 server_recent_actions :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, bytes: []u8, expected: sc.Envelope_Meta) {
     peer := &s.peers[index]
-    _, body, report := sc.unpack_bytes(s.codecs.recent_facts.fingerprint, bytes, expected)
+    meta, body, report := sc.unpack_bytes(s.codecs.recent_facts.fingerprint, bytes, expected)
     header: Recent_Facts_Header
     size := s.codecs.recent_facts.wire_size
 
@@ -180,7 +174,7 @@ server_recent_actions :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, bytes:
     peer.budget_packets -= extra
     s.stats.action_copy_batches += 1
     s.stats.action_copies += u64(header.count)
-    s.stats.action_copy_bytes += u64(len(bytes))
+    s.stats.action_copy_bytes += u64(len(bytes) - sc.connected_saving(meta.tick))
     // Admission hooks run below; retain the validated bytes before invoking them.
     stable: [SNAPSHOT_PART_BYTES]u8
     copy(stable[:], body)

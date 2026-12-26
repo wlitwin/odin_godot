@@ -164,7 +164,7 @@ receipt_request_after_wire_fact_overflow_survives_the_actual_resync_path :: proc
 
     testing.expect_value(
         t,
-        transport.send(&f.server.wire, 2, .Reliable, packet[:schema.HEADER_BYTES + size]),
+        send_connected(&f.server.wire, 2, .Reliable, packet[:schema.HEADER_BYTES + size]),
         transport.Send_Result.Sent,
     )
     transport.memory_advance(&f.network, f.clock)

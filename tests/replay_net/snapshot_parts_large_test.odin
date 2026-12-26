@@ -84,15 +84,15 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
         for p, i in memory.packets {
             if p.active && p.from == 1 {
                 bytes := memory.bytes[i * memory.config.packet_bytes:i * memory.config.packet_bytes + p.count]
-                meta, _, report := schema.inspect(bytes)
+                packet_kind, _, routed := schema.packet_route(bytes)
 
-                if report.error == .None && meta.kind == 17 {
+                if routed && packet_kind == 17 {
                     max_index = max(
                         max_index,
-                        u16(bytes[schema.HEADER_BYTES + 36]) | u16(bytes[schema.HEADER_BYTES + 37]) << 8,
+                        u16(bytes[payload_at(bytes) + 36]) | u16(bytes[payload_at(bytes) + 37]) << 8,
                     )
                     testing.expect(t, p.count <= 512 && p.channel == .Unreliable)
-                    index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
+                    index := int(bytes[payload_at(bytes) + 36]) | int(bytes[payload_at(bytes) + 37]) << 8
 
                     if erase && index % 8 < 2 {
                         memory.packets[i].active = false

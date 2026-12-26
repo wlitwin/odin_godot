@@ -19,9 +19,9 @@ late_input_send :: proc(
 ) -> transport.Send_Result {
     wire := cast(^Late_Input_Wire)user
     saved := wire.memory.faults.latency_ticks
-    meta, _, report := schema.inspect(bytes)
+    packet_kind, _, routed := schema.packet_route(bytes)
 
-    if report.error == .None && (meta.kind == 4 || meta.kind == 15 || meta.kind == 5) {
+    if routed && (packet_kind == 4 || packet_kind == 15 || packet_kind == 5) {
         wire.memory.faults.latency_ticks = 30
     }
 

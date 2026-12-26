@@ -60,9 +60,9 @@ model :: proc() -> net.Model(World, u8, u8, u8, 1) {
 
 send :: proc(user: rawptr, to: transport.Peer_Id, channel: transport.Channel, bytes: []u8) -> transport.Send_Result {
     self := cast(^ReplayAckProbe)user
-    meta, _, report := schema.inspect(bytes)
+    wire_kind, _, routed := schema.packet_route(bytes)
 
-    if self.armed && report.error == .None && meta.kind == 11 {
+    if self.armed && routed && wire_kind == 11 {
         if channel == .Reliable {
             self.ack_reliable += 1
         } else {
@@ -183,6 +183,18 @@ replay_ack_probe_issue :: proc(self: ^ReplayAckProbe) {
 @(gd_method)
 replay_ack_probe_probe :: proc(self: ^ReplayAckProbe, key: string) -> gd.Int {
     switch key {
+    case "epoch":
+        return gd.Int(self.client.cfg.epoch)
+    case "content":
+        return gd.Int(self.client.cfg.content)
+    case "action":
+        return gd.Int(self.client.codecs.action.fingerprint)
+    case "inputs":
+        return gd.Int(self.client.codecs.inputs.fingerprint)
+    case "snapshot_ack":
+        return gd.Int(self.client.codecs.snapshot_ack.fingerprint)
+    case "request":
+        return gd.Int(self.client.codecs.request.fingerprint)
     case "ready":
         return gd.Int(
             self.ready && (self.authority || self.client.phase == .Running && self.client.snapshot_latest > 2),

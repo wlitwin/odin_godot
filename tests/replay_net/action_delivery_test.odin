@@ -28,9 +28,9 @@ a_delayed_heartbeat_does_not_hold_a_receipt_action :: proc(t: ^testing.T) {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 9 {
+            if routed && packet_kind == 9 {
                 index = i
                 break
             }
@@ -93,15 +93,15 @@ receipt_action_copies_bridge_a_held_reliable_action :: proc(t: ^testing.T) {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 5 && packet.channel == .Reliable {
+            if routed && packet_kind == 5 && packet.channel == .Reliable {
                 packet.ready = false
                 packet.due = release
                 held = true
             }
 
-            if report.error == .None && meta.kind == 25 && !lost_copy {
+            if routed && packet_kind == 25 && !lost_copy {
                 packet.active = false
                 lost_copy = true
             }
@@ -156,11 +156,10 @@ copy_bundle_capture :: proc(f: ^Fixture) -> []u8 {
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + packet.count]
-        meta, _, report := schema.inspect(bytes)
+        packet_kind, _, routed := schema.packet_route(bytes)
 
-        if report.error == .None && meta.kind == 25 && bytes[schema.HEADER_BYTES + 16] == 3 {
-            saved = make([]u8, len(bytes))
-            copy(saved, bytes)
+        if routed && packet_kind == 25 && bytes[payload_at(bytes) + 16] == 3 {
+            saved = capture_canonical(&f.server, bytes)
             break
         }
     }
@@ -185,7 +184,7 @@ action_bundle_bad_tail_rejects_before_any_prefix_action_is_received :: proc(t: ^
     rejected := f.server.stats.rejected_packets
     packet[len(packet) - 1] ~= 0x80
     parts_checksum(packet) // outer valid, inner tail invalid
-    testing.expect_value(t, transport.send(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
+    testing.expect_value(t, send_connected(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
     transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_packets, rejected + 1)
@@ -214,7 +213,7 @@ action_bundle_preserves_order_predicate_atomicity_admission_and_duplicate_result
         for _ in 0 ..< 2 {
             testing.expect_value(
                 t,
-                transport.send(&f.clients[0].wire, 1, .Unreliable, packet),
+                send_connected(&f.clients[0].wire, 1, .Unreliable, packet),
                 transport.Send_Result.Sent,
             )
         }
@@ -294,12 +293,12 @@ action_bundle_is_bounded_and_repeats_only_at_its_interval :: proc(t: ^testing.T)
     for p, i in f.network.packets {
         if p.active && p.from == 2 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 25 {
-                testing.expect(t, len(bytes) <= 1024 && bytes[schema.HEADER_BYTES + 16] <= 4)
+            if routed && packet_kind == 25 {
+                testing.expect(t, len(bytes) <= 1024 && bytes[payload_at(bytes) + 16] <= 4)
 
-                if bytes[schema.HEADER_BYTES + 16] == 4 {
+                if bytes[payload_at(bytes) + 16] == 4 {
                     found = true
                 }
             }
@@ -326,9 +325,9 @@ action_copies_stay_off_without_a_server_capability_reply :: proc(t: ^testing.T) 
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 16 {
+            if routed && packet_kind == 16 {
                 packet.active = false
             }
         }
@@ -378,7 +377,7 @@ action_bundle_scope_and_weighted_ingress_limit_reject_before_admission :: proc(t
             }
         }
 
-        testing.expect_value(t, transport.send(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
+        testing.expect_value(t, send_connected(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
         transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.server.now) // no token refill
         testing.expect_value(t, f.server.stats.rejected_packets, rejected + 1)

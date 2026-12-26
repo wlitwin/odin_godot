@@ -137,6 +137,26 @@ On a client:
 
 ## Admission, delivery, and recovery
 
+Protocol 8 requires [compact framing](connected.odin) for connected gameplay.
+The Hello binds the live version to the model through `session_contract`.
+A mismatched peer gets a contract rejection before admission. Model version 7
+and checkpoint format 4 are independent of transport framing. Epoch discovery
+and durable world lookup use the model contract. Sender and receiver still
+agree on the content, schema, tick and epoch before applying gameplay.
+
+Control messages such as Hello, Welcome, Features and Resync, complete physics
+records, nested envelopes and files stay self-describing. Inputs, actions,
+observations, snapshots, their parts and acknowledgements, facts and redundant
+copies use the connected form on the first send, even before any optional
+payload codec is advertised. Each message kind has exactly one outer form.
+
+`Stats.tx_bytes` and `rx_bytes` count transport payload. `envelope_bytes_saved`
+counts the difference from canonical framing on successful sends. Egress and
+the decision to fragment a snapshot use the transmitted length. Part payloads
+still reserve the full prefix so that offsets are independent of tick width.
+Receive work is budgeted at expanded size. See the
+[measurement and fault checks](../../tests/replay_net/envelope_study.md).
+
 Snapshot acknowledgments are unreliable latest-state reports regardless of the
 logical snapshot size or its delivery channel. New snapshot receipts and the
 existing periodic heartbeat path resend the latest validated ID/hash. A lost ACK
@@ -250,14 +270,13 @@ credit is capped at a quarter-second of the configured rate or one complete
 protocol packet, whichever is larger; see [delivery under transport loss](#delivery-under-transport-loss).
 Deferral retains reliable work and lets newer state supersede unsent snapshots. Stats expose
 full/delta counts, saved bytes, baseline misses, rejected ACKs, and egress deferral.
-The protocol contract is version 7, including compact scheduled-input windows,
+The live protocol contract is version 8, including compact scheduled-input windows,
 removal, fresh-seat semantics,
 required permits, process incarnation in Hello, and [input-bound aiming context](view_time.md).
 Archive format 4 preserves validated held/future view contexts, incarnation metadata
 and the permit requirement. Room's identity check binds the
 incarnation to the coordinator-provisioned game-token hash before admitting traffic.
-Protocol-6 peers and archives require explicit conversion/update; this experimental
-version does not silently reinterpret them. [Compact input framing](input_codec.md)
+Upgrade all connected peers together. [Compact input framing](input_codec.md)
 changes bandwidth, not input timing or the eight-sample recovery window.
 Snapshots larger than `unreliable_packet_limit` (1,200 bytes by default) use reliable
 delivery so large full snapshots do not depend on lossy UDP fragmentation. Small
@@ -271,12 +290,12 @@ large-state update frequency is consequently limited by acknowledgement latency.
 
 ### Compact snapshot delta headers
 
-Protocol 7 clients advertise `COMPACT_DELTAS_FEATURE` (8192) alongside
+Protocol 8 clients advertise `COMPACT_DELTAS_FEATURE` (8192) alongside
 snapshot parts. The authority may then send kind 33 for sparse, LZ4 and
 shuffled deltas. To measure the fixed layout, set
 `client.compact_deltas_enabled = false` before the first pump. A peer that
 does not advertise this feature continues to receive the 48-byte layout.
-The 52-byte schema envelope and its validation are unchanged.
+Both delta layouts use the same compact outer envelope.
 
 [The compact layout](delta_header.odin) starts with a byte identifying the
 method (bits 0–1, sparse = 0, LZ4 = 1, shuffled = 2), snapshot ID width
@@ -371,7 +390,7 @@ applies. Journal output capacity and packet/byte budgets are unchanged. See the
 
 Large snapshots can use [negotiated unreliable parts](snapshot_parts.md), with
 bounded send/reassembly storage and existing canonical validation. Bootstrap,
-facts and the fallback for pre-extension protocol-7 peers retain their delivery
+facts and the fallback for peers without parts enabled retain their delivery
 rules. More frequent received worlds can increase bandwidth and correction cost;
 measure freshness and cost together.
 
@@ -442,7 +461,7 @@ peer, matching content/contract/challenge, a valid envelope and no installed wor
 Only then does it send the ordinary epoch-scoped Hello with its reconnect token.
 The query itself carries no credential and reserves no peer/seat.
 
-This is an optional protocol-7 extension (kinds 20/21), outside the base contract
+This is an optional discovery exchange (kinds 20/21), outside the base contract
 and checkpoint format. Existing explicit-epoch peers retain their handshake.
 Discovery requires both endpoints to support/enable it. Unsupported or disabled
 endpoints time out; the client does not fall back to a guessed epoch or older protocol. Retry uses the existing 500 ms joining cadence

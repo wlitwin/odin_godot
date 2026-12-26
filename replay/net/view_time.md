@@ -108,6 +108,6 @@ slots and still identify the same projectile. Pool generations continue to gover
 simulation handles. An application must reset its view namespace on authority
 epoch changes; the spawn key alone is not an epoch-qualified global ID.
 
-Gameplay protocol is version 7; complete authority archives are version 4. Earlier
+Gameplay uses protocol 8. Complete authority archives use format 4. Earlier
 experimental packets/archives are rejected. Authority control RPC and coordinator
 decision record versions are independent.

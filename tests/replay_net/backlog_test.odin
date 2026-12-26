@@ -55,9 +55,9 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
                         bytes := f.network.bytes[i *
                         f.network.config.packet_bytes:i * f.network.config.packet_bytes +
                         packet.count]
-                        meta, _, report := schema.inspect(bytes)
+                        packet_kind, packet_tick, routed := schema.packet_route(bytes)
 
-                        if report.error == .None && meta.kind == 6 && meta.tick == confirmed + 70 {
+                        if routed && packet_kind == 6 && packet_tick == confirmed + 70 {
                             delayed = make([]u8, packet.count)
                             copy(delayed, bytes)
                             packet.active = false
@@ -212,9 +212,9 @@ receive_burst_still_resynchronizes_when_no_complete_snapshot_can_release_history
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, _, routed := schema.packet_route(bytes)
 
-            if report.error == .None && (meta.kind == 7 || meta.kind == 10) {
+            if routed && (packet_kind == 7 || packet_kind == 10) {
                 packet.active = false
                 dropped += 1
             }

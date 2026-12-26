@@ -110,7 +110,7 @@ deliver_input :: proc(f: ^Fixture, bytes: []u8, peer: int = 0) {
         }
     }
 
-    assert(transport.send(&f.clients[peer].wire, 1, .Unreliable, bytes) == .Sent)
+    assert(send_connected(&f.clients[peer].wire, 1, .Unreliable, bytes) == .Sent)
     transport.memory_advance(&f.network, f.clock)
     assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
 }

@@ -7,7 +7,7 @@ import r "godot:replay"
 import transport "godot:replay/transport"
 import schema "godot:replay/schema"
 
-#assert(net.PROTOCOL_VERSION == 7)
+#assert(net.PROTOCOL_VERSION == 8)
 
 recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
     for _ in 0 ..< 40 {
@@ -35,13 +35,12 @@ recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
     for p, i in f.network.packets {
         if p.active && p.to == 2 && p.from == 1 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := schema.inspect(bytes)
+            packet_kind, packet_tick, routed := schema.packet_route(bytes)
 
-            if report.error == .None && meta.kind == 27 && meta.tick > newest {
+            if routed && packet_kind == 27 && packet_tick > newest {
                 delete(packet)
-                packet = make([]u8, p.count)
-                copy(packet, bytes)
-                newest = meta.tick
+                packet = capture_canonical(&f.server, bytes)
+                newest = packet_tick
             }
         }
     }
@@ -66,7 +65,7 @@ recent_compact_checksum :: proc(packet: []u8) {
 }
 
 recent_compact_deliver :: proc(f: ^Fixture, packet: []u8) {
-    assert(transport.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
+    assert(send_connected(&f.server.wire, 2, .Unreliable, packet) == .Sent)
     assert(transport.memory_advance(&f.network, f.clock))
     assert(net.client_pump(&f.clients[0], f.clock * 1000 / 60) == .None)
 }
@@ -123,7 +122,7 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
             schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
             .None,
         )
-        assert(transport.send(&f.server.wire, 2, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
+        assert(send_connected(&f.server.wire, 2, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
     }
 
     assert(transport.memory_advance(&f.network, f.clock))
@@ -354,9 +353,9 @@ compact_recent_facts_honor_the_recipients_smaller_datagram_limit :: proc(t: ^tes
         for p, i in f.network.packets {
             if p.active && p.from == 1 {
                 bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-                meta, _, report := schema.inspect(bytes)
+                packet_kind, _, routed := schema.packet_route(bytes)
 
-                if report.error == .None && meta.kind == 27 && p.count > 512 {
+                if routed && packet_kind == 27 && p.count > 512 {
                     oversized += 1
                 }
             }

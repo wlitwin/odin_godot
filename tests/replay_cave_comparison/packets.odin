@@ -34,18 +34,18 @@ packet_meter_begin :: proc(self: ^ReplayCave) {
             result := transport.send(&meter.base, to, channel, bytes)
 
             if result == .Sent {
-                meta, _, report := schema.inspect(bytes)
-                kind := int(meta.kind)
+                wire_kind, wire_tick, routed := schema.packet_route(bytes)
+                kind := int(wire_kind)
 
-                if report.error != .None || kind >= 63 {
+                if !routed || kind >= 63 {
                     kind = 63
                 }
 
                 meter.counts[kind] += 1
                 meter.bytes[kind] += u64(len(bytes))
 
-                if report.error == .None && kind == 14 {
-                    body := bytes[schema.HEADER_BYTES:]
+                if routed && kind == 14 {
+                    body := bytes[schema.HEADER_BYTES - schema.connected_saving(wire_tick):]
                     nonzero := 0
 
                     for b in body {

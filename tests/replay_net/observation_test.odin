@@ -117,12 +117,11 @@ observation_packet :: proc(f: ^Observation_Fixture, value: Observation) -> []u8 
         }
 
         assert(packet.state == .Received)
-        meta, _, report := schema.inspect(bytes[:packet.count])
+        packet_kind, _, routed := schema.packet_route(bytes[:packet.count])
 
-        if report.error == .None && (meta.kind == 4 || meta.kind == 14 || meta.kind == 15 || meta.kind == 26) {
+        if routed && (packet_kind == 4 || packet_kind == 14 || packet_kind == 15 || packet_kind == 26) {
             delete(saved)
-            saved = make([]u8, packet.count)
-            copy(saved, bytes[:packet.count])
+            saved = capture_canonical(&f.server, bytes[:packet.count])
         }
     }
 
@@ -131,7 +130,7 @@ observation_packet :: proc(f: ^Observation_Fixture, value: Observation) -> []u8 
 }
 
 observation_deliver :: proc(f: ^Observation_Fixture, bytes: []u8) {
-    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    assert(send_connected(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
     transport.memory_advance(&f.network, f.clock)
     f.clock += 1
     assert(net.server_pump(&f.server, f.clock * 16) == .None)
