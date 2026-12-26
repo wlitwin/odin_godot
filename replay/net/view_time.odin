@@ -191,11 +191,15 @@ bounded_view_age :: proc(tick: u64, presented, estimate, slack, limit: f64) -> f
         return 0
     }
 
-    expected := min(estimate, min(f64(tick), limit))
+    cap := min(f64(tick), limit)
+    expected := min(estimate, cap)
     age := f64(tick) - presented
 
-    if presented >= 0 && age >= 0 && age <= limit && abs(age - expected) <= slack {
-        return age
+    // A fractional cursor can straddle the oldest available sample. Use
+    // that sample only if both the overrun and the extra rewind fit the
+    // host's tolerance. Never turn a stale cursor into maximum rewind.
+    if presented >= 0 && age >= 0 && age <= cap + slack && abs(min(age, cap) - expected) <= slack {
+        return min(age, cap)
     }
 
     return expected
