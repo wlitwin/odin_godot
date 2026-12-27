@@ -183,7 +183,9 @@ fi
 # addons/odin_godot/bin/<platform>/ — a core built to the project's bin/ is
 # dead weight there (a fixed core "didn't take" for a full debugging hour).
 # Publish the core where the manifest actually points.
-atomic_odin_dll "$ROOT/core" "$CORE_DLL" -debug
+# Keep core tuning independent from game-specific defines in SCRIPT_BUILD_FLAGS.
+# shellcheck disable=SC2086
+atomic_odin_dll "$ROOT/core" "$CORE_DLL" -debug ${CORE_BUILD_FLAGS:-}
 python3 "$ROOT/build/box3d_profile.py" --prepare-import "$PROJ"
 
 echo "Built:"

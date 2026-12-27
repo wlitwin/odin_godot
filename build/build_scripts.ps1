@@ -234,7 +234,11 @@ function BuildDll([string]$pkg, [string]$finalOut, [string[]]$extra) {
 # 1. CORE GDExtension dll (native MSVC build — the path that avoids the cross-compile crash).
 if (-not $SkipCore) {
     $core = Join-Path $WinBin "libodin_godot.dll"
-    BuildDll (Join-Path $RootRel "core") $core @()
+    $coreBuildFlags = @()
+    if ($env:CORE_BUILD_FLAGS) {
+        $coreBuildFlags = @($env:CORE_BUILD_FLAGS -split '\s+' | Where-Object { $_ })
+    }
+    BuildDll (Join-Path $RootRel "core") $core $coreBuildFlags
 }
 
 # 2. scriptgen preprocessor — content-addressed in a writable USER cache, never the

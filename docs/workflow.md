@@ -338,6 +338,11 @@ Set these as **project settings** (they also have env fallbacks for shell-launch
 > append `-no-bounds-check -disable-assert` through `SCRIPT_BUILD_FLAGS` when
 > running the export build script directly.
 
+For local profiling, set `CORE_BUILD_FLAGS=-o:speed` when running
+`build/build_scripts.sh` or its PowerShell counterpart. This optimizes the
+SDK core while retaining debug information. `SCRIPT_BUILD_FLAGS` applies
+only to gameplay modules.
+
 ## Running several instances
 
 **Debug > Customize Run Instances...** makes **Run Project** start several

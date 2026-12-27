@@ -609,10 +609,6 @@ replay_suffix_capture :: proc(
                         result.error = capture.external_error
                     }
 
-                    if capture != nil && capture.external_error != .None {
-                        result.error = capture.external_error
-                    }
-
                     return result
                 }
             }
