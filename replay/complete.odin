@@ -56,12 +56,38 @@ complete_checkpoint_adopt_events :: proc(
     Complete_Checkpoint(S, E),
     Error,
 ) {
+    checkpoint: Complete_Checkpoint(S, E)
+    err := complete_checkpoint_adopt_into(&checkpoint, frame, external, image, image_bytes, epoch, events, allocator)
+    return checkpoint, err
+}
+
+// For large states the caller can keep one checkpoint in allocated storage.
+// Supply an empty destination. Ownership transfers only on success, just
+// like complete_checkpoint_adopt. Destroy the checkpoint before reuse.
+complete_checkpoint_adopt_into :: proc(
+    dst: ^Complete_Checkpoint($S, $E),
+    frame: Frame(S),
+    external: External,
+    image: rawptr,
+    image_bytes: u64,
+    epoch: u64,
+    events: []Occurrence(E),
+    allocator := context.allocator,
+) -> Error {
+    if dst == nil {
+        return .Invalid_Config
+    }
+
+    if !owner_is_nil(dst.owner) || dst._image != nil {
+        return .Already_Initialized
+    }
+
     if error := owner_contexts_check(external, allocator); error != .None {
-        return {}, error
+        return error
     }
 
     if error := owner_retain(external.owner); error != .None {
-        return {}, error
+        return error
     }
 
     owner := external.owner
@@ -72,60 +98,58 @@ complete_checkpoint_adopt_events :: proc(
     }
 
     if !value_supported(S) || !value_supported(E) {
-        return {}, .Unsupported_Value
+        return .Unsupported_Value
     }
 
     if external.valid_value != nil && (!external.valid_value(S) || !external.valid_value(E)) {
-        return {}, .Unsupported_Value
+        return .Unsupported_Value
     }
 
     if !external_valid(external) || image == nil || epoch == 0 {
-        return {}, .Invalid_Config
+        return .Invalid_Config
     }
 
     for event, i in events {
         if event.id.epoch != epoch || event.id.tick != frame.tick {
-            return {}, .Invalid_Event
+            return .Invalid_Event
         }
 
         for previous in events[:i] {
             if event.id == previous.id {
-                return {}, .Duplicate_Event
+                return .Duplicate_Event
             }
         }
     }
 
     if u64(len(events)) > (max(u64) - u64(size_of(Complete_Checkpoint(S, E)))) / u64(size_of(Occurrence(E))) {
-        return {}, .Resource_Limit
+        return .Resource_Limit
     }
 
     owned_bytes := u64(size_of(Complete_Checkpoint(S, E))) + u64(len(events)) * u64(size_of(Occurrence(E)))
 
     if external.limits.max_bytes != 0 && owned_bytes > external.limits.max_bytes {
-        return {}, .Resource_Limit
+        return .Resource_Limit
     }
 
     if external.reserve != nil {
         if err := external.reserve(image, owned_bytes); err != .None {
-            return {}, err
+            return err
         }
     }
 
     copy_events := make([]Occurrence(E), len(events), allocator)
     copy(copy_events, events)
     owner_transferred = true
-    return {
-            owner = external.owner,
-            frame = frame,
-            epoch = epoch,
-            events = copy_events,
-            allocator = allocator,
-            _external = external,
-            _image = image,
-            _image_bytes = image_bytes,
-            _owned_bytes = owned_bytes,
-        },
-        .None
+    dst.owner = external.owner
+    dst.frame = frame
+    dst.epoch = epoch
+    dst.events = copy_events
+    dst.allocator = allocator
+    dst._external = external
+    dst._image = image
+    dst._image_bytes = image_bytes
+    dst._owned_bytes = owned_bytes
+    return .None
 }
 
 complete_checkpoint_destroy :: proc(checkpoint: ^Complete_Checkpoint($S, $E)) -> Error {
@@ -422,22 +446,43 @@ capture_complete :: proc(
     Complete_Checkpoint(S, E),
     Error,
 ) {
+    checkpoint: Complete_Checkpoint(S, E)
+    err := capture_complete_into(t, tick, &checkpoint, allocator)
+    return checkpoint, err
+}
+
+// Capture into an empty, caller-owned slot without returning a large
+// aggregate on the stack. The same export and ownership checks apply.
+capture_complete_into :: proc(
+    t: ^Timeline($S, $I, $E),
+    tick: u64,
+    checkpoint: ^Complete_Checkpoint(S, E),
+    allocator := context.allocator,
+) -> Error {
+    if checkpoint == nil {
+        return .Invalid_Config
+    }
+
+    if !owner_is_nil(checkpoint.owner) || checkpoint._image != nil {
+        return .Already_Initialized
+    }
+
     if err := available(t, .Read); err != .None {
-        return {}, err
+        return err
     }
 
     if !external_enabled(t) {
-        return {}, .Incomplete_State
+        return .Incomplete_State
     }
 
     record := record_at(t, tick)
 
     if record == nil {
-        return {}, .History_Missing
+        return .History_Missing
     }
 
     if record.image == nil {
-        return {}, .Incomplete_State
+        return .Incomplete_State
     }
 
     image, err := t.external.clone(record.image)
@@ -447,16 +492,16 @@ capture_complete :: proc(
             t.external.release(image)
         }
 
-        return {}, err
+        return err
     }
 
     if image == nil {
-        return {}, .External_State
+        return .External_State
     }
 
-    checkpoint, adopt_err := complete_checkpoint_adopt(
+    adopt_err := complete_checkpoint_adopt_into(
+        checkpoint,
         record.frame,
-        E,
         t.external,
         image,
         record.image_bytes,
@@ -467,11 +512,11 @@ capture_complete :: proc(
 
     if adopt_err != .None {
         t.external.release(image)
-        return {}, adopt_err
+        return adopt_err
     }
 
     usage := External_Usage {
-        t.runtime_bytes + u64(size_of(checkpoint) + len(checkpoint.events) * size_of(checkpoint.events[0])),
+        t.runtime_bytes + u64(size_of(checkpoint^) + len(checkpoint.events) * size_of(checkpoint.events[0])),
         t.image_bytes + record.image_bytes,
         0,
     }
@@ -483,11 +528,11 @@ capture_complete :: proc(
     }
 
     if admission_err := external_usage_check(&run, .Export); admission_err != .None {
-        complete_checkpoint_destroy(&checkpoint)
-        return {}, admission_err
+        complete_checkpoint_destroy(checkpoint)
+        return admission_err
     }
 
-    return checkpoint, .None
+    return .None
 }
 
 @(private)
@@ -672,19 +717,25 @@ reset_complete :: proc(t: ^Timeline($S, $I, $E), checkpoint: ^Complete_Checkpoin
 // Explicitly game-only views for presentation. These values cannot initialize a
 // complete physics branch or be used as a solver correction/recovery image.
 read_values :: proc(t: ^Timeline($S, $I, $E), tick: u64) -> (Frame(S), bool) {
-    if owner_access(t.owner, .Read) != .None {
-        return {}, false
+    frame: Frame(S)
+    ok := copy_values_into(t, tick, &frame)
+    return frame, ok
+}
+
+// Copy directly into caller storage. No pointer into the ring escapes.
+// A failed lookup leaves the destination untouched.
+copy_values_into :: proc(t: ^Timeline($S, $I, $E), tick: u64, dst: ^Frame(S)) -> bool {
+    if dst == nil {
+        return false
     }
 
     record := record_at(t, tick)
-
-    // Branch before copying: an aggregate conditional can make LLVM expand a
-    // large World into one SSA value per field during optimized Wasm lowering.
     if record == nil {
-        return {}, false
+        return false
     }
 
-    return record.frame, true
+    dst^ = record.frame
+    return true
 }
 
 current_values :: proc(t: ^Timeline($S, $I, $E)) -> (Frame(S), bool) {

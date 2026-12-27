@@ -28,6 +28,37 @@ init :: proc(
 }
 
 @(test)
+caller_owned_checkpoint_storage :: proc(t: ^testing.T) {
+    stats: f.Stats
+    initial, owner := f.checkpoint(i64, &stats)
+    defer f.owner_destroy(&owner)
+    defer r.complete_checkpoint_destroy(&initial)
+    timeline: r.Timeline(f.Game, f.Input, i64)
+    init(t, &timeline, &initial)
+    defer r.destroy(&timeline)
+    slot := new(r.Complete_Checkpoint(f.Game, i64))
+    defer free(slot)
+    defer r.complete_checkpoint_destroy(slot)
+
+    ok(t, r.advance(&timeline, f.Input{delta = 3, event = true}).error)
+    testing.expect(t, r.copy_values_into(&timeline, 1, &slot.frame))
+    slot.frame.state.sum = 99
+    testing.expect(t, !r.copy_values_into(&timeline, 2, &slot.frame))
+    testing.expect_value(t, slot.frame.state.sum, i64(99))
+    ok(t, r.capture_complete_into(&timeline, 1, slot))
+    testing.expect(t, slot.frame.state.sum == 3 && f.value(slot) == 3 && len(slot.events) == 1)
+    ok(t, r.advance(&timeline, f.Input{delta = 4}).error)
+    testing.expect_value(t, r.capture_complete_into(&timeline, 2, slot), r.Error.Already_Initialized)
+    testing.expect(t, slot.frame.tick == 1 && f.value(slot) == 3 && len(slot.events) == 1)
+    ok(t, r.complete_checkpoint_destroy(slot))
+    testing.expect_value(t, r.capture_complete_into(&timeline, 3, slot), r.Error.History_Missing)
+    f.fail(&owner, .Clone)
+    testing.expect_value(t, r.capture_complete_into(&timeline, 2, slot), r.Error.External_State)
+    ok(t, r.capture_complete_into(&timeline, 2, slot))
+    testing.expect(t, slot.frame.state.sum == 7 && f.value(slot) == 7 && len(slot.events) == 0)
+}
+
+@(test)
 publication_aborts_rejection_and_stale_capabilities :: proc(t: ^testing.T) {
     stats: f.Stats
     initial, owner := f.checkpoint(i64, &stats)

@@ -279,19 +279,19 @@ advance :: proc(t: ^Timeline($State, $Input, $Event), input: Input, gate: Commit
     }
 
     defer external_finish(t)
-    before := parent.frame
+    next_tick := parent.frame.tick + 1
     candidate := &t.staged[0]
 
-    if err := simulate(t, candidate, before, input); err != .None {
-        return {error = err, tick = before.tick + 1}
+    if err := simulate(t, candidate, parent.frame, input); err != .None {
+        return {error = err, tick = next_tick}
     }
 
     if err := external_prepare(t); err != .None {
-        return {error = err, steps = 1, tick = before.tick + 1}
+        return {error = err, steps = 1, tick = next_tick}
     }
 
     if gate.allow != nil && !gate.allow(gate.user, t.epoch) {
-        return {error = .Commit_Rejected, steps = 1, tick = before.tick + 1}
+        return {error = .Commit_Rejected, steps = 1, tick = next_tick}
     }
 
     commit(t, candidate)
@@ -444,7 +444,8 @@ simulate :: proc(
     input: Input,
 ) -> Error {
     external_release_record(t, dst)
-    dst.frame = {before.tick + 1, before.state}
+    dst.frame.tick = before.tick + 1
+    dst.frame.state = before.state
     dst.input = input
     dst.has_input = true
     dst.valid = true
