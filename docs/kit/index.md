@@ -1,5 +1,7 @@
 # Kit multiplayer toolkit
 
+For native visibility and MultiMesh submission, see [retained instance batches](../../kit/render/README.md).
+
 For a declaration listing, browse the [API package index](../api/generated/index.md)
 or search the [API reference](../api/index.md).
 
